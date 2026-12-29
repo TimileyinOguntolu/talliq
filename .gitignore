@@ -1,0 +1,13 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local tooling (Talliq itself has no project dependencies)
+node_modules/
+
+# Vercel and local environment files
+.vercel
+.env*.local
