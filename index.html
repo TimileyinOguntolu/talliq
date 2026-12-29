@@ -81,6 +81,18 @@
       <circle cx="10.75" cy="7.5" r="1"></circle>
       <circle cx="15.25" cy="8.25" r="1"></circle>
     </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"></path>
+      <path d="M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4"></path>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9L17.5 7"></path>
+      <path d="M10 11v5M14 11v5"></path>
+    </symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 4h11l3 3v13H5z"></path>
+      <path d="M8 4v5h7V4M8 20v-6h8v6"></path>
+    </symbol>
   </svg>
 
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -149,19 +161,20 @@
 
     <div class="app-main">
       <main class="main-content" id="main-content" tabindex="-1">
+        <div class="app-notice" id="app-notice" role="alert" aria-atomic="true" hidden></div>
+
         <section class="view" id="view-invoices" data-view-panel="invoices" aria-labelledby="invoices-title">
           <header class="page-header reveal">
             <div class="page-header__text">
               <h1 class="page-title" id="invoices-title" tabindex="-1">Invoices</h1>
-              <p class="page-description">Create, save and print professional invoices — all from this browser.</p>
+              <p class="page-description">Create and save professional invoices — all from this browser.</p>
             </div>
             <div class="page-header__actions">
-              <button class="btn btn--primary" type="button" disabled aria-describedby="create-invoice-help">
+              <button class="btn btn--primary" type="button" data-view="editor" id="dashboard-create-button" aria-describedby="create-invoice-help">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
-                <span>Create invoice</span>
-                <span class="badge badge--on-primary">Soon</span>
+                <span id="dashboard-create-label">Create invoice</span>
               </button>
-              <p class="page-header__hint" id="create-invoice-help">Invoice creation is arriving in an upcoming update.</p>
+              <p class="page-header__hint" id="create-invoice-help">Your draft saves automatically in this browser.</p>
             </div>
           </header>
 
@@ -170,8 +183,8 @@
               <span class="icon-tile" aria-hidden="true">
                 <svg class="icon" focusable="false"><use href="#icon-new-invoice"></use></svg>
               </span>
-              <h2 class="empty-state__title" id="empty-state-title">No invoices yet</h2>
-              <p class="empty-state__text">Your invoices will appear here once you create them — with the client, date, total and status at a glance. Everything stays in this browser.</p>
+              <h2 class="empty-state__title" id="empty-state-title">Start with your first invoice</h2>
+              <p class="empty-state__text">Use the invoice editor to add client details, line items, discount and tax. Your draft is saved in this browser as you work. Invoice listing and management arrive in a later update.</p>
               <ul class="check-list">
                 <li>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
@@ -302,123 +315,410 @@
         <section class="view" id="view-editor" data-view-panel="editor" aria-labelledby="editor-title" hidden>
           <header class="page-header">
             <div class="page-header__text">
-              <p class="eyebrow">Next up</p>
+              <p class="eyebrow">Invoice editor</p>
               <h1 class="page-title" id="editor-title" tabindex="-1">New invoice</h1>
-              <p class="page-description">This is where you’ll build an invoice — from client details and line items through to discount, tax and payment notes.</p>
+              <p class="page-description">Add the invoice details, line items and payment terms. Totals update as you type, and your draft is stored only in this browser.</p>
+            </div>
+            <div class="page-header__actions editor-header__actions">
+              <button class="btn btn--primary" type="submit" form="invoice-form">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
+                <span>Save draft</span>
+              </button>
+              <p class="save-status" id="editor-save-status" role="status" aria-live="polite">Changes save automatically in this browser.</p>
             </div>
           </header>
 
-          <div class="card placeholder">
-            <div class="placeholder__intro">
-              <span class="icon-tile" aria-hidden="true">
-                <svg class="icon" focusable="false"><use href="#icon-new-invoice"></use></svg>
-              </span>
-              <div class="placeholder__heading">
-                <h2 class="placeholder__title">Invoice editor coming soon</h2>
-                <p class="placeholder__text">The shell is in place. In an upcoming step, this space will hold the invoice form, live totals and draft saving.</p>
+          <form class="editor-form" id="invoice-form" novalidate>
+            <div class="editor-layout">
+              <div class="editor-main">
+                <section class="card editor-section editor-business" aria-labelledby="editor-business-heading">
+                  <div class="editor-business__logo" id="editor-business-logo-wrap" hidden>
+                    <img id="editor-business-logo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="">
+                  </div>
+                  <span class="icon-tile icon-tile--sm editor-business__placeholder" id="editor-business-logo-placeholder" aria-hidden="true">
+                    <svg class="icon" focusable="false"><use href="#icon-briefcase"></use></svg>
+                  </span>
+                  <div class="editor-business__body">
+                    <p class="eyebrow">Business snapshot</p>
+                    <h2 class="editor-section__title" id="editor-business-heading">Business snapshot details</h2>
+                    <p class="editor-business__name" id="editor-business-name">No business name saved yet</p>
+                    <p class="editor-business__details" id="editor-business-details" hidden></p>
+                    <p class="field__warning" id="editor-business-warning" hidden></p>
+                  </div>
+                  <button class="btn btn--secondary editor-business__edit" type="button" data-view="settings">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg>
+                    <span>Edit settings</span>
+                  </button>
+                </section>
+
+                <section class="card editor-section" aria-labelledby="invoice-details-heading">
+                  <div class="editor-section__header">
+                    <h2 class="editor-section__title" id="invoice-details-heading">Invoice details</h2>
+                    <p class="editor-section__hint">Number, dates and currency for this invoice.</p>
+                  </div>
+
+                  <div class="field-stack">
+                    <div class="field-row field-row--two">
+                      <div class="field">
+                        <label class="field__label" for="invoice-number">Invoice number</label>
+                        <input class="input" id="invoice-number" name="invoiceNumber" type="text" autocomplete="off" aria-describedby="invoice-number-hint invoice-number-error">
+                        <p class="field__hint" id="invoice-number-hint">Locally generated and editable. Unique only among invoices saved in this browser.</p>
+                        <p class="field__error" id="invoice-number-error" hidden></p>
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="invoice-status">Status</label>
+                        <select class="select" id="invoice-status" name="status">
+                          <option value="Draft">Draft</option>
+                          <option value="Unpaid">Unpaid</option>
+                          <option value="Paid">Paid</option>
+                          <option value="Overdue">Overdue</option>
+                        </select>
+                        <p class="field__hint">Statuses are manually managed by you.</p>
+                      </div>
+                    </div>
+
+                    <div class="field-row field-row--two">
+                      <div class="field">
+                        <label class="field__label" for="invoice-issue-date">Issue date</label>
+                        <input class="input" id="invoice-issue-date" name="issueDate" type="date" aria-describedby="invoice-issue-date-error">
+                        <p class="field__error" id="invoice-issue-date-error" hidden></p>
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="invoice-due-date">Due date <span class="field__optional">(optional)</span></label>
+                        <input class="input" id="invoice-due-date" name="dueDate" type="date" aria-describedby="invoice-due-date-error invoice-due-date-warning">
+                        <p class="field__error" id="invoice-due-date-error" hidden></p>
+                        <p class="field__warning" id="invoice-due-date-warning" hidden></p>
+                      </div>
+                    </div>
+
+                    <div class="field-row field-row--two">
+                      <div class="field">
+                        <label class="field__label" for="invoice-currency">Currency</label>
+                        <select class="select" id="invoice-currency" name="currency"></select>
+                        <p class="field__hint">Defaults from your business settings; change it for this invoice if needed.</p>
+                        <p class="field__error" id="invoice-currency-error" hidden></p>
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="invoice-reference">Reference / PO number <span class="field__optional">(optional)</span></label>
+                        <input class="input" id="invoice-reference" name="reference" type="text" autocomplete="off">
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card editor-section" aria-labelledby="client-heading">
+                  <div class="editor-section__header">
+                    <h2 class="editor-section__title" id="client-heading">Bill to</h2>
+                    <p class="editor-section__hint">Client details are entered directly on the invoice — no customer database needed.</p>
+                  </div>
+
+                  <div class="field-stack">
+                    <div class="field">
+                      <label class="field__label" for="client-name">Client / business name</label>
+                      <input class="input" id="client-name" name="clientName" type="text" autocomplete="organization" aria-describedby="client-name-error">
+                      <p class="field__error" id="client-name-error" hidden></p>
+                    </div>
+
+                    <div class="field-row field-row--two">
+                      <div class="field">
+                        <label class="field__label" for="client-email">Client email <span class="field__optional">(optional)</span></label>
+                        <input class="input" id="client-email" name="clientEmail" type="email" inputmode="email" autocomplete="email" aria-describedby="client-email-error">
+                        <p class="field__error" id="client-email-error" hidden></p>
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="client-phone">Client phone <span class="field__optional">(optional)</span></label>
+                        <input class="input" id="client-phone" name="clientPhone" type="tel" inputmode="tel" autocomplete="tel">
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="client-address">Billing address <span class="field__optional">(optional)</span></label>
+                      <textarea class="textarea" id="client-address" name="clientAddress" rows="3"></textarea>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="client-reference">Client reference <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="client-reference" name="clientReference" type="text" autocomplete="off">
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card editor-section" aria-labelledby="items-heading">
+                  <div class="editor-section__header editor-section__header--split">
+                    <div>
+                      <h2 class="editor-section__title" id="items-heading">Line items</h2>
+                      <p class="editor-section__hint">Add each service or product. Quantity and unit price can be decimal.</p>
+                    </div>
+                    <button class="btn btn--secondary" id="add-item-button" type="button">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+                      <span>Add item</span>
+                    </button>
+                  </div>
+                  <div class="line-items" id="line-items"></div>
+                </section>
               </div>
+
+              <aside class="editor-aside" aria-label="Discounts, tax and totals">
+                <section class="card editor-section" aria-labelledby="discount-tax-heading">
+                  <div class="editor-section__header">
+                    <h2 class="editor-section__title" id="discount-tax-heading">Discount and tax</h2>
+                    <p class="editor-section__hint">Both are optional. Leave at zero for no discount or tax.</p>
+                  </div>
+
+                  <div class="field-stack">
+                    <div class="field-row field-row--two">
+                      <div class="field">
+                        <label class="field__label" for="invoice-discount-type">Discount type</label>
+                        <select class="select" id="invoice-discount-type" name="discountType">
+                          <option value="percentage">Percentage (%)</option>
+                          <option value="fixed">Fixed amount</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="invoice-discount-value" id="invoice-discount-value-label">Discount percentage</label>
+                        <input class="input" id="invoice-discount-value" name="discountValue" type="number" min="0" step="0.01" inputmode="decimal" aria-describedby="invoice-discount-error invoice-discount-warning">
+                        <p class="field__error" id="invoice-discount-error" hidden></p>
+                        <p class="field__warning" id="invoice-discount-warning" hidden></p>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="invoice-tax-label">Tax label <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="invoice-tax-label" name="taxLabel" type="text" autocomplete="off">
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="invoice-tax-rate">Tax rate (%)</label>
+                      <input class="input" id="invoice-tax-rate" name="taxRate" type="number" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="invoice-tax-rate-error">
+                      <p class="field__error" id="invoice-tax-rate-error" hidden></p>
+                    </div>
+
+                    <p class="form-note">
+                      Tax is calculated on the subtotal after discount. You are responsible for entering the
+                      appropriate tax rate and complying with applicable requirements; Talliq does not determine
+                      the legally correct tax treatment.
+                    </p>
+                  </div>
+                </section>
+
+                <section class="card editor-section totals-card" aria-labelledby="totals-heading">
+                  <h2 class="editor-section__title" id="totals-heading">Summary</h2>
+                  <dl class="totals-list">
+                    <div class="totals-list__row">
+                      <dt>Subtotal</dt>
+                      <dd id="summary-subtotal">0</dd>
+                    </div>
+                    <div class="totals-list__row">
+                      <dt>Discount</dt>
+                      <dd id="summary-discount">0</dd>
+                    </div>
+                    <div class="totals-list__row">
+                      <dt>Taxable amount</dt>
+                      <dd id="summary-taxable">0</dd>
+                    </div>
+                    <div class="totals-list__row">
+                      <dt id="summary-tax-label">VAT (0%)</dt>
+                      <dd id="summary-tax">0</dd>
+                    </div>
+                    <div class="totals-list__row totals-list__row--grand">
+                      <dt>Grand total</dt>
+                      <dd id="summary-total">0</dd>
+                    </div>
+                  </dl>
+                  <p class="field__hint">Grand total = taxable amount + tax, rounded to the currency’s minor unit.</p>
+                </section>
+              </aside>
             </div>
 
-            <div class="placeholder__body">
-              <div>
-                <h3 class="placeholder__subtitle">Planned for this view</h3>
-                <ul class="check-list">
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Invoice number, dates and currency</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Client and billing details</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Line items with live totals</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Discounts, tax, payment details and notes</span>
-                  </li>
-                </ul>
+            <section class="card editor-section editor-payment" aria-labelledby="payment-heading">
+              <div class="editor-section__header">
+                <h2 class="editor-section__title" id="payment-heading">Payment details and notes</h2>
+                <p class="editor-section__hint">Payment instructions are prefilled from settings and can be edited for this invoice only.</p>
               </div>
-              <div class="placeholder__notes">
-                <div class="placeholder__note">
-                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-info"></use></svg>
-                  <p>Nothing is saved yet — this build only previews the application shell. Draft saving arrives together with the editor.</p>
+
+              <div class="field-stack">
+                <div class="field">
+                  <label class="field__label" for="payment-instructions">Payment instructions <span class="field__optional">(optional)</span></label>
+                  <textarea class="textarea" id="payment-instructions" name="paymentInstructions" rows="3"></textarea>
+                </div>
+
+                <div class="field-row field-row--two">
+                  <div class="field">
+                    <label class="field__label" for="payment-bank-name">Bank name <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="payment-bank-name" name="bankName" type="text" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="payment-account-name">Account name <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="payment-account-name" name="accountName" type="text" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="field-row field-row--two">
+                  <div class="field">
+                    <label class="field__label" for="payment-account-number">Account number <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="payment-account-number" name="accountNumber" type="text" inputmode="numeric" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="payment-reference">Payment reference <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="payment-reference" name="paymentReference" type="text" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="invoice-notes">Notes and terms <span class="field__optional">(optional)</span></label>
+                  <textarea class="textarea" id="invoice-notes" name="notes" rows="4"></textarea>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div class="placeholder__actions">
-              <button class="btn btn--secondary" type="button" data-view="invoices">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
-                <span>Back to invoices</span>
-              </button>
+            <div class="card editor-actions">
+              <p class="editor-actions__note">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-lock"></use></svg>
+                <span>Saved drafts stay only in this browser on this device. There is no cloud sync or backup.</span>
+              </p>
+              <div class="editor-actions__buttons">
+                <button class="btn btn--secondary" type="button" data-view="invoices">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
+                  <span>Back to invoices</span>
+                </button>
+                <button class="btn btn--primary" type="submit">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
+                  <span>Save draft</span>
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
         </section>
 
         <section class="view" id="view-settings" data-view-panel="settings" aria-labelledby="settings-title" hidden>
           <header class="page-header">
             <div class="page-header__text">
-              <p class="eyebrow">Next up</p>
+              <p class="eyebrow">Your business</p>
               <h1 class="page-title" id="settings-title" tabindex="-1">Business settings</h1>
-              <p class="page-description">Your business name, contact details and invoice defaults will live here — stored privately in this browser.</p>
+              <p class="page-description">Set up your business identity and invoice defaults. Everything here is stored only in this browser on this device and is never synced to the cloud.</p>
             </div>
           </header>
 
-          <div class="card placeholder">
-            <div class="placeholder__intro">
-              <span class="icon-tile" aria-hidden="true">
-                <svg class="icon" focusable="false"><use href="#icon-briefcase"></use></svg>
-              </span>
-              <div class="placeholder__heading">
-                <h2 class="placeholder__title">Business settings coming soon</h2>
-                <p class="placeholder__text">Set up your business once and Talliq will reuse the details on every invoice you create.</p>
-              </div>
+          <form class="settings-form" id="settings-form" novalidate>
+            <div class="settings-grid">
+              <section class="card form-section" aria-labelledby="settings-business-heading">
+                <div class="editor-section__header">
+                  <h2 class="editor-section__title" id="settings-business-heading">Business details</h2>
+                  <p class="editor-section__hint">These details are reused on new invoices and saved into each invoice’s snapshot.</p>
+                </div>
+
+                <div class="field-stack">
+                  <div class="field">
+                    <label class="field__label" for="settings-business-name">Business / trading name</label>
+                    <input class="input" id="settings-business-name" name="businessName" type="text" autocomplete="organization">
+                    <p class="field__hint">Required before an invoice can be completed or exported later.</p>
+                  </div>
+
+                  <div class="field-row field-row--two">
+                    <div class="field">
+                      <label class="field__label" for="settings-email">Email <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="settings-email" name="email" type="email" inputmode="email" autocomplete="email" aria-describedby="settings-email-error">
+                      <p class="field__error" id="settings-email-error" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="settings-phone">Phone <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="settings-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel">
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="settings-address">Business address <span class="field__optional">(optional)</span></label>
+                    <textarea class="textarea" id="settings-address" name="address" rows="3" autocomplete="street-address"></textarea>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="settings-website">Website <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="settings-website" name="website" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com">
+                  </div>
+                </div>
+              </section>
+
+              <section class="card form-section" aria-labelledby="settings-logo-heading">
+                <div class="editor-section__header">
+                  <h2 class="editor-section__title" id="settings-logo-heading">Logo</h2>
+                  <p class="editor-section__hint">Optional. Choose an image to preview it before saving; it is resized and compressed for local storage.</p>
+                </div>
+
+                <div class="logo-upload">
+                  <div class="logo-preview" id="settings-logo-preview">
+                    <img id="settings-logo-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Selected business logo preview" hidden>
+                    <span class="logo-preview__empty" id="settings-logo-placeholder">No logo selected</span>
+                  </div>
+
+                  <div class="field-stack">
+                    <div class="field">
+                      <label class="field__label" for="settings-logo-input">Logo image <span class="field__optional">(optional)</span></label>
+                      <input class="file-input" id="settings-logo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="settings-logo-hint settings-logo-error">
+                      <p class="field__hint" id="settings-logo-hint">PNG, JPEG, WebP or GIF, up to 1 MB. Preview appears above.</p>
+                      <p class="field__error" id="settings-logo-error" hidden></p>
+                    </div>
+
+                    <div>
+                      <button class="btn btn--ghost" id="settings-logo-remove" type="button" disabled>
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-trash"></use></svg>
+                        <span>Remove logo</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card form-section settings-defaults" aria-labelledby="settings-defaults-heading">
+                <div class="editor-section__header">
+                  <h2 class="editor-section__title" id="settings-defaults-heading">Invoice defaults</h2>
+                  <p class="editor-section__hint">New invoices start with these values; they remain editable per invoice.</p>
+                </div>
+
+                <div class="field-stack">
+                  <div class="field-row field-row--two">
+                    <div class="field">
+                      <label class="field__label" for="settings-currency">Default currency</label>
+                      <select class="select" id="settings-currency" name="defaultCurrency"></select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="settings-tax-label">Default tax label</label>
+                      <input class="input" id="settings-tax-label" name="defaultTaxLabel" type="text" autocomplete="off">
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="settings-tax-rate">Default tax rate (%)</label>
+                    <input class="input" id="settings-tax-rate" name="defaultTaxRate" type="number" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="settings-tax-rate-error">
+                    <p class="field__error" id="settings-tax-rate-error" hidden></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="settings-payment-instructions">Default payment instructions <span class="field__optional">(optional)</span></label>
+                    <textarea class="textarea" id="settings-payment-instructions" name="defaultPaymentInstructions" rows="4"></textarea>
+                  </div>
+
+                  <p class="form-note">
+                    Tax is calculated on the subtotal after discount. Talliq does not determine legally correct tax
+                    treatment; you are responsible for the rates and details you enter.
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div class="placeholder__body">
-              <div>
-                <h3 class="placeholder__subtitle">Planned for this view</h3>
-                <ul class="check-list">
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Business name and contact details</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Optional logo with preview</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Default currency and payment instructions</span>
-                  </li>
-                  <li>
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
-                    <span>Tax label and default tax rate</span>
-                  </li>
-                </ul>
-              </div>
-              <div class="placeholder__notes">
-                <div class="placeholder__note">
+            <div class="card form-actions">
+              <div class="form-actions__copy">
+                <p class="form-actions__note">
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-lock"></use></svg>
-                  <p>Local to this browser. Settings will be saved on this device only and never uploaded or synced.</p>
-                </div>
-                <div class="placeholder__note">
-                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-info"></use></svg>
-                  <p>Saved invoices will keep a snapshot of your business details, so later edits here won’t rewrite older invoices.</p>
-                </div>
+                  <span>Stored only in this browser on this device. Clearing browser data may remove it; it is not synced or backed up.</span>
+                </p>
+                <p class="save-status" id="settings-save-status" role="status" aria-live="polite"></p>
               </div>
-            </div>
-
-            <div class="placeholder__actions">
-              <button class="btn btn--secondary" type="button" data-view="invoices">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
-                <span>Back to invoices</span>
+              <button class="btn btn--primary" type="submit">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
+                <span>Save settings</span>
               </button>
             </div>
-          </div>
+          </form>
         </section>
       </main>
 

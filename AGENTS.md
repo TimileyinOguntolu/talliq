@@ -8,9 +8,10 @@ The primary product specification is [`Talliq_PRD_and_Implementation_Plan.md`](.
 
 - Scope 0 (repository inspection and project setup) is complete.
 - Scope 1 (application shell and design system) is complete: responsive shell, primary navigation, dashboard empty state, design tokens, reusable components, favicon, and subtle scroll-reveal motion on the dashboard.
-- Scopes 2–6 have not started. Invoice creation, calculations, settings, local persistence, preview, and invoice management are not implemented.
-- Existing files: `index.html`, `css/style.css`, `js/app.js`, `js/motion.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
-- `css/print.css` and the remaining `js/` modules are documented below but not created yet. Create each file only when a scope gives it real content. Do not create empty placeholder modules.
+- Scopes 2 and 3 are implemented together as one milestone and are awaiting owner review: business settings with optional compressed logo, versioned `localStorage` persistence and recovery, invoice editor, client details, dynamic line items, pure calculations, discount/tax, payment notes, inline validation, debounced autosave and explicit draft saving, and business-detail snapshots.
+- Scopes 4–6 have not started. Invoice preview, print/Save as PDF, dashboard invoice listing, reopening/duplicating/deleting saved invoices, search/filtering, and release QA are not implemented.
+- Existing files: `index.html`, `css/style.css`, `js/app.js`, `js/motion.js`, `js/utils.js`, `js/data.js`, `js/storage.js`, `js/calculations.js`, `js/invoice.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
+- `css/print.css` and `js/preview.js` are documented below but not created yet. Create each file only when a scope gives it real content. Do not create empty placeholder modules.
 - Update this section when a scope is completed.
 
 ## Non-negotiable constraints
@@ -30,8 +31,8 @@ Work in the PRD scope order, one scope at a time, and stop at the end of each sc
 
 0. Repository inspection and project setup (complete)
 1. Application shell and design system (complete: semantic shell, navigation, visual foundation, empty dashboard, favicon)
-2. Business profile and local persistence
-3. Invoice editor and calculations
+2. Business profile and local persistence (implemented with Scope 3; awaiting owner review)
+3. Invoice editor and calculations (implemented with Scope 2; awaiting owner review)
 4. Invoice preview and print/PDF
 5. Dashboard and invoice management
 6. Quality assurance and release
@@ -63,9 +64,9 @@ talliq/
 │   ├── data.js                             # default state, supported currencies, statuses, data defaults (Scope 2)
 │   ├── storage.js                          # versioned localStorage read/write, validation, recovery (Scope 2)
 │   ├── calculations.js                     # pure line-item, discount, tax, and total calculations (Scope 3)
-│   ├── invoice.js                          # create, edit, duplicate, delete, numbering, status changes (Scope 3/5)
+│   ├── invoice.js                          # create, validate, number and snapshot invoices (Scope 3; management in Scope 5)
 │   ├── preview.js                          # invoice preview rendering and print preparation (Scope 4)
-│   └── utils.js                            # formatting, IDs, dates, escaping, small helpers (Scope 2+)
+│   └── utils.js                            # formatting, IDs, dates, email/number validation, small helpers (Scope 2+)
 └── assets/
     └── favicon.svg                         # site icon
 ```

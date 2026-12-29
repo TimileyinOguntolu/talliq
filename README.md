@@ -4,19 +4,18 @@
 
 Talliq is a lightweight, mobile-first invoice generator for freelancers, creatives, independent professionals, and small businesses. It is designed to create professional, brand-consistent invoices, preview them, and print or save them as PDF — entirely in the browser.
 
-> **Project status:** Scopes 0 (project setup) and 1 (application shell and design system) are complete. The responsive app shell, navigation, dashboard empty state, design system, favicon, and subtle scroll-reveal motion are in place, with placeholder views for the invoice editor and business settings. Invoice features, local persistence, and PDF output are not implemented yet. Development proceeds one scope at a time according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
+> **Project status:** Scopes 0 (project setup), 1 (application shell and design system), and the combined Scopes 2–3 milestone (business profile, local persistence, invoice editor, and calculations) are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, and local storage recovery now work in the browser. Invoice preview, print / Save PDF, and dashboard invoice management (Scopes 4–5) are not implemented yet. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
 
 ## Product overview
 
-Planned MVP capabilities (from the PRD):
+MVP capabilities (from the PRD):
 
-- A local business profile with name, contact details, optional logo, default currency, payment instructions, and tax defaults.
-- An invoice editor with metadata, client details, dynamic line items, discounts, tax, payment details, and notes.
-- Correct subtotal, discount, tax, and grand total calculations.
-- A live invoice preview that mirrors the current editor values.
-- Local draft and invoice persistence in the browser.
-- A dashboard for reopening, duplicating, deleting, and updating the status of saved invoices.
-- Print / Save as PDF through the browser's print dialog.
+- Implemented: a local business profile with name, contact details, optional compressed logo, default currency, payment instructions, and tax defaults.
+- Implemented: an invoice editor with metadata, client details, dynamic line items, discounts, tax, payment details, and notes.
+- Implemented: subtotal, discount, tax, and grand total calculations in integer minor units with a documented calculation order.
+- Implemented: local draft saving, debounced autosave, refresh restoration, and per-invoice business-detail snapshots.
+- Upcoming (Scope 4): a live invoice preview that mirrors current editor values, plus Print / Save as PDF through the browser's print dialog.
+- Upcoming (Scope 5): a dashboard for reopening, duplicating, deleting, and updating the status of saved invoices.
 
 Non-goals for the MVP include user accounts, cloud sync, payment collection, email/WhatsApp sending, bookkeeping, multi-user collaboration, server-side PDF generation, and paid services.
 
@@ -41,10 +40,15 @@ talliq/
 ├── index.html                              # semantic application shell and module entry
 ├── .gitignore
 ├── css/
-│   └── style.css                           # design tokens, components, navigation, responsive layout
+│   └── style.css                           # design tokens, components, editor/settings layout, responsive layout
 ├── js/
-│   ├── app.js                              # view state and navigation event delegation
-│   └── motion.js                           # scroll-triggered reveal motion for dashboard sections
+│   ├── app.js                              # view state, settings/editor orchestration, autosave, event handling
+│   ├── motion.js                           # scroll-triggered reveal motion for dashboard sections
+│   ├── utils.js                            # formatting, IDs, dates, validation helpers
+│   ├── data.js                             # defaults, currencies, statuses, schema normalization
+│   ├── storage.js                          # versioned localStorage access, validation, recovery
+│   ├── calculations.js                     # pure minor-unit line, discount, tax and total calculations
+│   └── invoice.js                          # invoice creation, numbering, validation, snapshots
 └── assets/
     └── favicon.svg                         # site icon
 ```
@@ -56,12 +60,7 @@ talliq/
 ├── css/
 │   └── print.css                           # print-only invoice styling (Scope 4)
 └── js/
-    ├── data.js                             # defaults, currencies, statuses (Scope 2)
-    ├── storage.js                          # versioned localStorage access and recovery (Scope 2)
-    ├── calculations.js                     # pure monetary calculations (Scope 3)
-    ├── invoice.js                          # invoice creation and management (Scope 3/5)
-    ├── preview.js                          # invoice preview and print preparation (Scope 4)
-    └── utils.js                            # formatting, IDs, dates, escaping (Scope 2+)
+    └── preview.js                          # invoice preview and print preparation (Scope 4)
 ```
 
 ## Local development
@@ -94,12 +93,14 @@ There is no test framework, linter, or build script. Verification is done with `
 
 ## Local data and privacy
 
-- Talliq is local-first. Business settings, invoices, and preferences are stored only in this browser on this device using `localStorage` under a single versioned key.
+- Talliq is local-first. Business settings, invoices, and preferences are stored only in this browser on this device using `localStorage` under a single versioned key (`talliq.data.v1`, `schemaVersion: 1`).
 - There is no account, server, cloud backup, or synchronization.
 - Clearing browser data, using another browser or device, or using some private browsing modes may remove or isolate saved information.
+- Malformed or newer-version stored data is left untouched while the app runs in a recoverable fallback state; it is only replaced when you explicitly save settings or a draft. Unavailable or full storage shows an error while keeping work in the current session where possible.
+- Saved invoices keep a snapshot of the business details used when they were saved, so later settings edits do not rewrite older invoices.
 - Invoice numbers are unique only among the invoices saved in that browser, not globally.
 - Print / Save as PDF uses the browser's print dialog and varies by browser and device. Talliq does not upload invoice data anywhere.
-- Tax rates and invoice content are the user's responsibility; Talliq does not determine legally correct tax treatment.
+- Tax rates and invoice content are the user's responsibility. Tax is calculated on the subtotal after discount; Talliq does not determine legally correct tax treatment.
 
 ## Deployment: GitHub → Vercel
 
