@@ -9,9 +9,9 @@ The primary product specification is [`Talliq_PRD_and_Implementation_Plan.md`](.
 - Scope 0 (repository inspection and project setup) is complete.
 - Scope 1 (application shell and design system) is complete: responsive shell, primary navigation, dashboard empty state, design tokens, reusable components, favicon, and subtle scroll-reveal motion on the dashboard.
 - Scopes 2 and 3 are implemented together as one milestone and are awaiting owner review: business settings with optional compressed logo, versioned `localStorage` persistence and recovery, invoice editor, client details, dynamic line items, pure calculations, discount/tax, payment notes, inline validation, debounced autosave and explicit draft saving, and business-detail snapshots.
-- Scopes 4–6 have not started. Invoice preview, print/Save as PDF, dashboard invoice listing, reopening/duplicating/deleting saved invoices, search/filtering, and release QA are not implemented.
-- Existing files: `index.html`, `css/style.css`, `js/app.js`, `js/motion.js`, `js/utils.js`, `js/data.js`, `js/storage.js`, `js/calculations.js`, `js/invoice.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
-- `css/print.css` and `js/preview.js` are documented below but not created yet. Create each file only when a scope gives it real content. Do not create empty placeholder modules.
+- Scopes 4 and 5 are implemented together as one milestone and are awaiting owner review: invoice preview reflecting current editor values, browser-native Print / Save PDF with A4 print-only styling and export-readiness guidance, dashboard invoice listing, search and status filtering, per-currency summary figures, manual status changes, reopening, duplicating with fresh identity/number, and confirmed deletion.
+- Scope 6 (quality assurance and release) has not started.
+- Existing files: `index.html`, `css/style.css`, `css/print.css`, `js/app.js`, `js/motion.js`, `js/utils.js`, `js/data.js`, `js/storage.js`, `js/calculations.js`, `js/invoice.js`, `js/preview.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
 - Update this section when a scope is completed.
 
 ## Non-negotiable constraints
@@ -33,9 +33,9 @@ Work in the PRD scope order, one scope at a time, and stop at the end of each sc
 1. Application shell and design system (complete: semantic shell, navigation, visual foundation, empty dashboard, favicon)
 2. Business profile and local persistence (implemented with Scope 3; awaiting owner review)
 3. Invoice editor and calculations (implemented with Scope 2; awaiting owner review)
-4. Invoice preview and print/PDF
-5. Dashboard and invoice management
-6. Quality assurance and release
+4. Invoice preview and print/PDF (implemented with Scope 5; awaiting owner review)
+5. Dashboard and invoice management (implemented with Scope 4; awaiting owner review)
+6. Quality assurance and release (not started)
 
 Rules:
 

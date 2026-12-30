@@ -1,10 +1,12 @@
 import {
+  CURRENCIES,
   INVOICE_STATUSES,
   createBusinessSnapshot,
   createEmptyItem,
   createDefaultBusinessProfile,
   isSupportedCurrency,
   normalizeBusinessProfile,
+  normalizeInvoice,
 } from './data.js';
 import { calculateInvoiceTotals, formatMinorCurrency } from './calculations.js';
 import {
@@ -86,7 +88,80 @@ export function createDraftInvoice(data, date = new Date()) {
 }
 
 /**
- * Return a cleared copy of a line item. Used when the last row cannot be
+ * Return an independent copy of an invoice suitable for editing. Saved records
+ * stay untouched until a save succeeds.
+ */
+export function cloneInvoice(invoice) {
+  return normalizeInvoice(invoice);
+}
+
+/**
+ * Create a new draft invoice from an existing one. Identity, timestamps, item
+ * IDs and invoice number are fresh; the current business profile is used for
+ * the new invoice's snapshot.
+ */
+export function duplicateInvoice(source, data, date = new Date()) {
+  const original = normalizeInvoice(source);
+  const profile = normalizeBusinessProfile(data?.businessProfile || createDefaultBusinessProfile());
+  const generated = generateInvoiceNumber(data, date);
+  const now = date.toISOString();
+
+  return {
+    id: generateId('inv'),
+    invoiceNumber: generated.invoiceNumber,
+    status: 'Draft',
+    issueDate: getTodayISODate(date),
+    dueDate: '',
+    currency: original.currency,
+    reference: original.reference,
+    businessSnapshot: createBusinessSnapshot(profile),
+    client: { ...original.client },
+    items: original.items.map((item) => ({
+      id: generateId('item'),
+      description: item.description,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    })),
+    discount: { ...original.discount },
+    tax: { ...original.tax },
+    payment: { ...original.payment },
+    notes: original.notes,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/**
+ * Advance the persisted per-browser sequence when a standard invoice number is
+ * saved. Deleting or lowering numbers never rewinds the sequence.
+ */
+export function reserveInvoiceSequence(invoice, data) {
+  if (!data || typeof data !== 'object') {
+    return;
+  }
+
+  const match = /^INV-\d{4}-(\d+)$/.exec(String(invoice?.invoiceNumber || '').trim());
+  if (!match) {
+    return;
+  }
+
+  const nextSequence = Number(match[1]) + 1;
+  if (!Number.isSafeInteger(nextSequence)) {
+    return;
+  }
+
+  if (!data.preferences || typeof data.preferences !== 'object') {
+    data.preferences = {};
+  }
+
+  const currentSequence = Number(data.preferences.nextInvoiceSequence) || 1;
+  if (nextSequence > currentSequence) {
+    data.preferences.nextInvoiceSequence = nextSequence;
+  }
+}
+
+/**
+ * Return an independent copy of a line item. Used when the last row cannot be
  * removed.
  */
 export function createClearedItem(item) {
@@ -208,6 +283,137 @@ export function validateInvoice(invoice, data) {
     errors,
     warnings,
     totals,
+  };
+}
+
+/**
+ * Return user-facing reasons an invoice cannot yet be printed/exported as a
+ * complete invoice. Drafts may remain saveable while these issues exist.
+ */
+export function getExportIssues(invoice, data) {
+  const source = invoice && typeof invoice === 'object' ? invoice : {};
+  const validation = validateInvoice(source, data);
+  const issues = [];
+  const addIssue = (message) => {
+    if (message && !issues.includes(message)) {
+      issues.push(message);
+    }
+  };
+
+  Object.values(validation.errors).forEach(addIssue);
+
+  const snapshot = source.businessSnapshot && typeof source.businessSnapshot === 'object'
+    ? source.businessSnapshot
+    : {};
+  if (String(snapshot.businessName ?? '').trim() === '') {
+    addIssue('This invoice has no business name in its business snapshot. Add your business name in Settings, then duplicate this invoice to create a new snapshot.');
+  }
+
+  const items = Array.isArray(source.items) ? source.items : [];
+  if (items.length === 0) {
+    addIssue('Add at least one line item.');
+  }
+
+  return issues;
+}
+
+/**
+ * Sort invoices for display without mutating the stored array. Newest issue
+ * dates come first, then most recently updated records.
+ */
+export function sortInvoicesForList(invoices) {
+  const list = Array.isArray(invoices) ? [...invoices] : [];
+
+  return list.sort((first, second) => {
+    const issueComparison = String(second?.issueDate || '').localeCompare(String(first?.issueDate || ''));
+    if (issueComparison !== 0) {
+      return issueComparison;
+    }
+
+    const updatedComparison = String(second?.updatedAt || '').localeCompare(String(first?.updatedAt || ''));
+    if (updatedComparison !== 0) {
+      return updatedComparison;
+    }
+
+    return String(first?.invoiceNumber || '').localeCompare(String(second?.invoiceNumber || ''));
+  });
+}
+
+/**
+ * Filter saved invoices by invoice number or client name and optional status.
+ * Matching is case-insensitive and returns a new array.
+ */
+export function filterInvoices(invoices, options = {}) {
+  const list = Array.isArray(invoices) ? invoices : [];
+  const query = String(options.query ?? '').trim().toLowerCase();
+  const status = String(options.status ?? 'All');
+
+  return list.filter((invoice) => {
+    const matchesStatus = status === 'All' || invoice?.status === status;
+    if (!matchesStatus) {
+      return false;
+    }
+
+    if (query === '') {
+      return true;
+    }
+
+    const invoiceNumber = String(invoice?.invoiceNumber ?? '').toLowerCase();
+    const clientName = String(invoice?.client?.name ?? '').toLowerCase();
+    return invoiceNumber.includes(query) || clientName.includes(query);
+  });
+}
+
+/**
+ * Build dashboard counts and per-currency totals from stored invoices. Drafts
+ * are counted but excluded from monetary totals; currencies are never added
+ * together.
+ */
+export function getInvoiceSummary(invoices) {
+  const list = Array.isArray(invoices) ? invoices : [];
+  const counts = {
+    total: 0,
+    Draft: 0,
+    Unpaid: 0,
+    Paid: 0,
+    Overdue: 0,
+  };
+  const currencyMap = new Map();
+
+  list.forEach((invoice) => {
+    counts.total += 1;
+    const status = INVOICE_STATUSES.includes(invoice?.status) ? invoice.status : 'Draft';
+    counts[status] += 1;
+
+    const totals = calculateInvoiceTotals(invoice || {}, invoice?.currency);
+    let entry = currencyMap.get(totals.currency);
+    if (!entry) {
+      entry = {
+        currency: totals.currency,
+        outstandingMinor: 0,
+        paidMinor: 0,
+      };
+      currencyMap.set(totals.currency, entry);
+    }
+
+    if (status === 'Unpaid' || status === 'Overdue') {
+      entry.outstandingMinor = Math.min(
+        Number.MAX_SAFE_INTEGER,
+        entry.outstandingMinor + totals.totalMinor,
+      );
+    } else if (status === 'Paid') {
+      entry.paidMinor = Math.min(Number.MAX_SAFE_INTEGER, entry.paidMinor + totals.totalMinor);
+    }
+  });
+
+  const currencyOrder = CURRENCIES.map((currency) => currency.code);
+  const currencies = Array.from(currencyMap.values())
+    .filter((entry) => entry.outstandingMinor > 0 || entry.paidMinor > 0)
+    .sort((first, second) => currencyOrder.indexOf(first.currency) - currencyOrder.indexOf(second.currency));
+
+  return {
+    counts,
+    currencies,
   };
 }
 

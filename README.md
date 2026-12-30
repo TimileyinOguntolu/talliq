@@ -4,7 +4,7 @@
 
 Talliq is a lightweight, mobile-first invoice generator for freelancers, creatives, independent professionals, and small businesses. It is designed to create professional, brand-consistent invoices, preview them, and print or save them as PDF — entirely in the browser.
 
-> **Project status:** Scopes 0 (project setup), 1 (application shell and design system), and the combined Scopes 2–3 milestone (business profile, local persistence, invoice editor, and calculations) are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, and local storage recovery now work in the browser. Invoice preview, print / Save PDF, and dashboard invoice management (Scopes 4–5) are not implemented yet. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
+> **Project status:** Scopes 0–1 and the combined Scopes 2–3 and Scopes 4–5 milestones are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management now work in the browser. Scope 6 (quality assurance and release) has not started. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
 
 ## Product overview
 
@@ -14,8 +14,8 @@ MVP capabilities (from the PRD):
 - Implemented: an invoice editor with metadata, client details, dynamic line items, discounts, tax, payment details, and notes.
 - Implemented: subtotal, discount, tax, and grand total calculations in integer minor units with a documented calculation order.
 - Implemented: local draft saving, debounced autosave, refresh restoration, and per-invoice business-detail snapshots.
-- Upcoming (Scope 4): a live invoice preview that mirrors current editor values, plus Print / Save as PDF through the browser's print dialog.
-- Upcoming (Scope 5): a dashboard for reopening, duplicating, deleting, and updating the status of saved invoices.
+- Implemented: an invoice preview that mirrors current editor values, shows incomplete-draft guidance, and supports Print / Save as PDF through the browser's print dialog with dedicated A4 print styling.
+- Implemented: a dashboard listing saved invoices with search, status filtering, counts, per-currency outstanding/paid totals, manual status changes, reopening, duplication with a fresh ID and invoice number, and confirmed deletion.
 
 Non-goals for the MVP include user accounts, cloud sync, payment collection, email/WhatsApp sending, bookkeeping, multi-user collaboration, server-side PDF generation, and paid services.
 
@@ -40,27 +40,19 @@ talliq/
 ├── index.html                              # semantic application shell and module entry
 ├── .gitignore
 ├── css/
-│   └── style.css                           # design tokens, components, editor/settings layout, responsive layout
+│   ├── style.css                           # design tokens, components, editor/settings/dashboard/preview layout, responsive layout
+│   └── print.css                           # print-only A4 invoice styling
 ├── js/
-│   ├── app.js                              # view state, settings/editor orchestration, autosave, event handling
+│   ├── app.js                              # view state, settings/editor/dashboard/preview orchestration, autosave, event handling
 │   ├── motion.js                           # scroll-triggered reveal motion for dashboard sections
 │   ├── utils.js                            # formatting, IDs, dates, validation helpers
 │   ├── data.js                             # defaults, currencies, statuses, schema normalization
 │   ├── storage.js                          # versioned localStorage access, validation, recovery
 │   ├── calculations.js                     # pure minor-unit line, discount, tax and total calculations
-│   └── invoice.js                          # invoice creation, numbering, validation, snapshots
+│   ├── invoice.js                          # invoice creation, numbering, validation, snapshots, duplication, filtering and summary helpers
+│   └── preview.js                          # invoice preview rendering and print preparation
 └── assets/
     └── favicon.svg                         # site icon
-```
-
-Planned files, added only when their scope gives them real content:
-
-```text
-talliq/
-├── css/
-│   └── print.css                           # print-only invoice styling (Scope 4)
-└── js/
-    └── preview.js                          # invoice preview and print preparation (Scope 4)
 ```
 
 ## Local development

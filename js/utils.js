@@ -38,6 +38,34 @@ export function isISODateString(value) {
 }
 
 /**
+ * Format a validated YYYY-MM-DD date as a readable calendar date without
+ * shifting it through UTC.
+ */
+export function formatDisplayDate(value) {
+  if (!isISODateString(value)) {
+    return '';
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+
+  if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(date);
+    } catch (error) {
+      // Fall through to the plain-text date below.
+    }
+  }
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${day} ${monthNames[month - 1]} ${year}`;
+}
+
+/**
  * Validate an email address only when a value is supplied.
  */
 export function isValidEmail(value) {

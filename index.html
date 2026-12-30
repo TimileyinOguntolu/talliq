@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#FBF9F5">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/print.css">
   <script>
     // Set the motion hook before first paint so reveal elements never flash.
     if (typeof window.IntersectionObserver === 'function' && typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -93,6 +94,21 @@
       <path d="M5 4h11l3 3v13H5z"></path>
       <path d="M8 4v5h7V4M8 20v-6h8v6"></path>
     </symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.75 12s3.4-6 9.25-6 9.25 6 9.25 6-3.4 6-9.25 6-9.25-6-9.25-6Z"></path>
+      <circle cx="12" cy="12" r="2.6"></circle>
+    </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8" y="8" width="11.5" height="11.5" rx="2.2"></rect>
+      <path d="M16 8V6.3A2.3 2.3 0 0 0 13.7 4h-7A2.3 2.3 0 0 0 4.4 6.3v7A2.3 2.3 0 0 0 6.7 15.6H8"></path>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10.75" cy="10.75" r="6.25"></circle>
+      <path d="m15.5 15.5 4.25 4.25"></path>
+    </symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
   </svg>
 
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -134,7 +150,7 @@
             </button>
           </li>
           <li>
-            <button class="nav-item" type="button" data-view="editor">
+            <button class="nav-item" type="button" data-action="new-invoice" id="nav-new-invoice">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-new-invoice"></use></svg>
               <span>New invoice</span>
             </button>
@@ -170,7 +186,7 @@
               <p class="page-description">Create and save professional invoices — all from this browser.</p>
             </div>
             <div class="page-header__actions">
-              <button class="btn btn--primary" type="button" data-view="editor" id="dashboard-create-button" aria-describedby="create-invoice-help">
+              <button class="btn btn--primary" type="button" data-action="new-invoice" id="dashboard-create-button" aria-describedby="create-invoice-help">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
                 <span id="dashboard-create-label">Create invoice</span>
               </button>
@@ -178,13 +194,57 @@
             </div>
           </header>
 
-          <section class="card empty-state reveal" aria-labelledby="empty-state-title">
+          <section class="dashboard-summary" id="dashboard-summary" aria-label="Invoice summary" hidden></section>
+
+          <section class="card invoice-library" id="dashboard-library" aria-labelledby="invoice-library-title" hidden>
+            <div class="invoice-library__header">
+              <div>
+                <p class="eyebrow">Saved locally</p>
+                <h2 class="section__title" id="invoice-library-title">Saved invoices</h2>
+              </div>
+              <p class="save-status invoice-result-count" id="invoice-result-count" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="invoice-toolbar">
+              <div class="field invoice-toolbar__search">
+                <label class="field__label" for="invoice-search">Search invoices</label>
+                <div class="search-field">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
+                  <input class="input" id="invoice-search" type="search" placeholder="Invoice number or client" autocomplete="off">
+                </div>
+              </div>
+              <div class="field invoice-toolbar__filter">
+                <label class="field__label" for="invoice-status-filter">Status</label>
+                <select class="select" id="invoice-status-filter">
+                  <option value="All">All statuses</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Unpaid">Unpaid</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Overdue">Overdue</option>
+                </select>
+              </div>
+            </div>
+
+            <p class="save-status dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+            <div class="invoice-list" id="invoice-list"></div>
+
+            <div class="invoice-no-results" id="invoice-no-results" hidden>
+              <span class="icon-tile icon-tile--sm" aria-hidden="true">
+                <svg class="icon" focusable="false"><use href="#icon-search"></use></svg>
+              </span>
+              <h3 class="invoice-no-results__title">No matching invoices</h3>
+              <p class="invoice-no-results__text">Try a different invoice number, client name or status filter.</p>
+              <button class="btn btn--secondary" type="button" data-action="clear-invoice-filters">Clear search and filter</button>
+            </div>
+          </section>
+
+          <section class="card empty-state reveal" id="dashboard-empty-state" aria-labelledby="empty-state-title">
             <div class="empty-state__content">
               <span class="icon-tile" aria-hidden="true">
                 <svg class="icon" focusable="false"><use href="#icon-new-invoice"></use></svg>
               </span>
               <h2 class="empty-state__title" id="empty-state-title">Start with your first invoice</h2>
-              <p class="empty-state__text">Use the invoice editor to add client details, line items, discount and tax. Your draft is saved in this browser as you work. Invoice listing and management arrive in a later update.</p>
+              <p class="empty-state__text">Use the invoice editor to add client details, line items, discount and tax. Saved invoices appear on this dashboard and stay in this browser on this device.</p>
               <ul class="check-list">
                 <li>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-check"></use></svg>
@@ -257,7 +317,7 @@
             </div>
           </section>
 
-          <section class="section" aria-labelledby="workflow-title">
+          <section class="section" id="dashboard-guide" aria-labelledby="workflow-title">
             <div class="section__header reveal">
               <p class="eyebrow">How it works</p>
               <h2 class="section__title" id="workflow-title">From blank page to polished invoice</h2>
@@ -320,10 +380,16 @@
               <p class="page-description">Add the invoice details, line items and payment terms. Totals update as you type, and your draft is stored only in this browser.</p>
             </div>
             <div class="page-header__actions editor-header__actions">
-              <button class="btn btn--primary" type="submit" form="invoice-form">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
-                <span>Save draft</span>
-              </button>
+              <div class="editor-header__buttons">
+                <button class="btn btn--secondary" type="button" data-action="preview-editor">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
+                  <span>Preview</span>
+                </button>
+                <button class="btn btn--primary" type="submit" form="invoice-form">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
+                  <span>Save draft</span>
+                </button>
+              </div>
               <p class="save-status" id="editor-save-status" role="status" aria-live="polite">Changes save automatically in this browser.</p>
             </div>
           </header>
@@ -581,6 +647,10 @@
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
                   <span>Back to invoices</span>
                 </button>
+                <button class="btn btn--secondary" type="button" data-action="preview-editor">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
+                  <span>Preview / Export</span>
+                </button>
                 <button class="btn btn--primary" type="submit">
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg>
                   <span>Save draft</span>
@@ -588,6 +658,48 @@
               </div>
             </div>
           </form>
+        </section>
+
+        <section class="view" id="view-preview" data-view-panel="preview" aria-labelledby="preview-title" hidden>
+          <header class="page-header preview-header">
+            <div class="page-header__text">
+              <p class="eyebrow">Invoice preview</p>
+              <h1 class="page-title" id="preview-title" tabindex="-1">Preview invoice</h1>
+              <p class="page-description" id="preview-description">Check every detail before printing or saving a PDF.</p>
+            </div>
+            <div class="page-header__actions preview-header__actions">
+              <div class="preview-header__buttons">
+                <button class="btn btn--secondary" type="button" data-view="invoices">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
+                  <span>Back to invoices</span>
+                </button>
+                <button class="btn btn--secondary" type="button" data-action="edit-previewed-invoice">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-edit"></use></svg>
+                  <span>Edit invoice</span>
+                </button>
+                <button class="btn btn--primary" type="button" data-action="print-invoice" id="preview-print-button" aria-describedby="preview-print-hint">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-printer"></use></svg>
+                  <span>Print / Save PDF</span>
+                </button>
+              </div>
+              <p class="page-header__hint preview-print-hint" id="preview-print-hint">Uses your browser’s print dialog — choose “Save as PDF” there. Talliq does not download a file automatically.</p>
+            </div>
+          </header>
+
+          <div class="preview-readiness" id="preview-readiness" role="note" hidden>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-info"></use></svg>
+            <div class="preview-readiness__body">
+              <p class="preview-readiness__title">This invoice is not ready to print yet</p>
+              <p class="preview-readiness__text">Complete these details in the editor, then preview again:</p>
+              <ul class="preview-readiness__list" id="preview-readiness-list"></ul>
+            </div>
+          </div>
+
+          <p class="save-status preview-status" id="preview-status" role="status" aria-live="polite"></p>
+
+          <section class="preview-stage" aria-label="Invoice document preview">
+            <div id="preview-document"></div>
+          </section>
         </section>
 
         <section class="view" id="view-settings" data-view-panel="settings" aria-labelledby="settings-title" hidden>
@@ -730,5 +842,26 @@
       </footer>
     </div>
   </div>
+
+  <dialog class="confirm-dialog" id="delete-invoice-dialog" aria-labelledby="delete-invoice-title" aria-describedby="delete-invoice-description">
+    <div class="confirm-dialog__panel">
+      <div class="confirm-dialog__header">
+        <span class="icon-tile icon-tile--sm icon-tile--danger" aria-hidden="true">
+          <svg class="icon" focusable="false"><use href="#icon-trash"></use></svg>
+        </span>
+        <div class="confirm-dialog__copy">
+          <h2 class="confirm-dialog__title" id="delete-invoice-title">Delete invoice?</h2>
+          <p class="confirm-dialog__text" id="delete-invoice-description"></p>
+        </div>
+      </div>
+      <p class="field__error" id="delete-invoice-error" hidden></p>
+      <div class="confirm-dialog__actions">
+        <button class="btn btn--secondary" type="button" id="delete-invoice-cancel">Cancel</button>
+        <button class="btn btn--danger" type="button" id="delete-invoice-confirm">Delete invoice</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="print-root" id="print-root" aria-hidden="true"></div>
 </body>
 </html>

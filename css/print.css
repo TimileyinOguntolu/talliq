@@ -1,0 +1,249 @@
+/* ==========================================================================
+   Talliq — print-only invoice document
+   Only the dedicated print root is shown; all application chrome is hidden.
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+  }
+
+  html,
+  body {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF !important;
+    color: #1E2430;
+  }
+
+  body > *:not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-root .invoice-document {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #FFFFFF;
+    box-shadow: none;
+    color: #1E2430;
+    font-size: 9.5pt;
+    line-height: 1.45;
+  }
+
+  .print-root .invoice-doc__header {
+    padding-bottom: 6mm;
+    border-bottom: 1.5pt solid #1E2430;
+  }
+
+  .print-root .invoice-doc__identity {
+    max-width: 112mm;
+  }
+
+  .print-root .invoice-doc__logo-wrap {
+    max-width: 52mm;
+    margin-bottom: 3mm;
+    border: 0;
+    background: transparent;
+  }
+
+  .print-root .invoice-doc__logo {
+    max-width: 52mm;
+    max-height: 22mm;
+  }
+
+  .print-root .invoice-doc__business-name {
+    font-size: 15pt;
+  }
+
+  .print-root .invoice-doc__contact {
+    font-size: 9pt;
+    line-height: 1.4;
+  }
+
+  .print-root .invoice-doc__label {
+    font-size: 9pt;
+    letter-spacing: 0.14em;
+  }
+
+  .print-root .invoice-doc__number {
+    font-size: 14pt;
+  }
+
+  .print-root .invoice-doc__status {
+    border-color: #8C867C !important;
+    background: transparent !important;
+    color: #1E2430 !important;
+    font-size: 8pt;
+  }
+
+  .print-root .invoice-doc__status .status__dot {
+    background-color: #1E2430 !important;
+  }
+
+  .print-root .invoice-doc__parties {
+    padding: 6mm 0;
+    border-bottom: 0.75pt solid #C9C3B8;
+  }
+
+  .print-root .invoice-doc__section-title {
+    margin-bottom: 2mm;
+    color: #4E5561;
+    font-size: 8pt;
+    letter-spacing: 0.1em;
+  }
+
+  .print-root .invoice-doc__client-name {
+    font-size: 11pt;
+  }
+
+  .print-root .invoice-doc__meta-list {
+    gap: 1.5mm;
+  }
+
+  .print-root .invoice-doc__meta-row {
+    font-size: 9pt;
+  }
+
+  .print-root .invoice-doc__meta-row dt {
+    color: #4E5561;
+  }
+
+  .print-root .invoice-doc__items-section {
+    margin-top: 6mm;
+  }
+
+  .print-root .invoice-items__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16mm 32mm 34mm;
+    gap: 3mm;
+    padding: 0 0 2mm;
+    border-bottom: 1pt solid #1E2430;
+    color: #1E2430;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .print-root .invoice-item {
+    grid-template-columns: minmax(0, 1fr) 16mm 32mm 34mm;
+    gap: 3mm;
+    padding: 3mm 0;
+    border-bottom: 0.5pt solid #D6D1C7;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    font-size: 9.5pt;
+  }
+
+  .print-root .invoice-item__description {
+    font-weight: 600;
+  }
+
+  .print-root .invoice-item__cell {
+    display: block;
+    text-align: right;
+  }
+
+  .print-root .invoice-item__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .print-root .invoice-doc__closing {
+    display: block;
+    margin-top: 6mm;
+  }
+
+  .print-root .invoice-doc__extras {
+    display: grid;
+    gap: 4mm;
+    margin-bottom: 6mm;
+  }
+
+  .print-root .invoice-doc__payment,
+  .print-root .invoice-doc__notes {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-root .invoice-doc__body-text,
+  .print-root .invoice-doc__detail-list {
+    font-size: 9pt;
+  }
+
+  .print-root .invoice-doc__detail-list {
+    gap: 1mm;
+  }
+
+  .print-root .invoice-doc__detail-row {
+    grid-template-columns: 34mm minmax(0, 1fr);
+  }
+
+  .print-root .invoice-doc__totals {
+    width: 64mm;
+    max-width: 64mm;
+    margin-left: auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-root .invoice-totals {
+    gap: 1.5mm;
+  }
+
+  .print-root .invoice-totals__row {
+    font-size: 9pt;
+  }
+
+  .print-root .invoice-totals__row--grand {
+    margin-top: 1mm;
+    padding-top: 2.5mm;
+    border-top: 1.2pt solid #1E2430;
+    font-size: 10.5pt;
+  }
+
+  .print-root .invoice-totals__row--grand dd {
+    font-size: 11pt;
+  }
+
+  .print-root .invoice-doc__placeholder {
+    color: #5E6572;
+    font-style: italic;
+  }
+
+  .print-root .invoice-doc__block,
+  .print-root .invoice-doc__totals,
+  .print-root .invoice-doc__header,
+  .print-root .invoice-doc__parties {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-root p,
+  .print-root dd,
+  .print-root dt {
+    orphans: 3;
+    widows: 3;
+  }
+}

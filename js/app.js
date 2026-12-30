@@ -1,10 +1,12 @@
 import {
   ACCEPTED_LOGO_TYPES,
   CURRENCIES,
+  INVOICE_STATUSES,
   MAX_LOGO_BYTES,
   createBusinessSnapshot,
   createEmptyItem,
   isSupportedCurrency,
+  normalizeAppData,
   normalizeBusinessProfile,
 } from './data.js';
 import { loadAppData, saveAppData } from './storage.js';
@@ -14,14 +16,27 @@ import {
   formatMinorCurrency,
 } from './calculations.js';
 import {
+  cloneInvoice,
   createClearedItem,
   createDraftInvoice,
+  duplicateInvoice,
+  filterInvoices,
+  getExportIssues,
+  getInvoiceSummary,
   isInvoiceNumberDuplicate,
+  reserveInvoiceSequence,
+  sortInvoicesForList,
   touchInvoice,
   validateInvoice,
 } from './invoice.js';
 import { createScrollMotion } from './motion.js';
-import { formatLocalTime, isValidEmail, parseFiniteNumber } from './utils.js';
+import { preparePrintDocument, renderPreview } from './preview.js';
+import {
+  formatDisplayDate,
+  formatLocalTime,
+  isValidEmail,
+  parseFiniteNumber,
+} from './utils.js';
 
 const DEFAULT_VIEW = 'invoices';
 const AUTOSAVE_DELAY = 650;
@@ -36,6 +51,10 @@ const VIEW_CONFIG = {
   editor: {
     documentTitle: 'New invoice · Talliq',
     headingId: 'editor-title',
+  },
+  preview: {
+    documentTitle: 'Invoice preview · Talliq',
+    headingId: 'preview-title',
   },
   settings: {
     documentTitle: 'Business settings · Talliq',
@@ -80,6 +99,16 @@ const appState = {
     rawErrors: new Map(),
     showAllErrors: false,
   },
+  dashboard: {
+    query: '',
+    status: 'All',
+    pendingDeleteId: null,
+    deleteTrigger: null,
+  },
+  preview: {
+    source: null,
+    invoiceId: null,
+  },
   settings: {
     logoDataUrl: '',
     logoProcessing: null,
@@ -109,32 +138,55 @@ function isKnownView(viewName) {
   return Object.prototype.hasOwnProperty.call(VIEW_CONFIG, viewName);
 }
 
-function findActiveInvoice() {
-  const activeId = appState.data?.preferences?.activeInvoiceId;
-  if (!activeId) {
+function findSavedInvoice(id) {
+  if (!id) {
     return null;
   }
-  return appState.data.invoices.find((invoice) => invoice.id === activeId) || null;
+  return appState.data?.invoices.find((invoice) => invoice.id === id) || null;
 }
 
-function updateDashboardCopy() {
-  const label = byId('dashboard-create-label');
-  const hint = byId('create-invoice-help');
-  const active = findActiveInvoice();
+function createDataCandidate() {
+  const normalized = normalizeAppData(appState.data);
+  return {
+    schemaVersion: normalized.schemaVersion,
+    businessProfile: { ...normalized.businessProfile },
+    invoices: normalized.invoices.map((invoice) => cloneInvoice(invoice)),
+    preferences: { ...normalized.preferences },
+  };
+}
 
-  if (!label || !hint) {
+function persistDataCandidate(candidate, noun = 'changes') {
+  const result = saveAppData(candidate);
+  if (!result.ok) {
+    handleStorageFailure(result.issue);
+    return {
+      ok: false,
+      issue: result.issue,
+      message: getSaveFailureText(noun, result.issue),
+    };
+  }
+
+  clearStorageIssue();
+  appState.data = normalizeAppData(candidate);
+  return { ok: true };
+}
+
+function setDashboardStatus(message, tone = 'neutral') {
+  const status = byId('dashboard-status');
+  if (!status) {
     return;
   }
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
 
-  if (active) {
-    label.textContent = 'Continue draft';
-    hint.textContent = active.invoiceNumber
-      ? `Pick up draft ${active.invoiceNumber} — stored in this browser.`
-      : 'Pick up your saved invoice draft in this browser.';
-  } else {
-    label.textContent = 'Create invoice';
-    hint.textContent = 'Your draft saves automatically in this browser.';
+function setPreviewStatus(message, tone = 'neutral') {
+  const status = byId('preview-status');
+  if (!status) {
+    return;
   }
+  status.textContent = message;
+  status.dataset.tone = tone;
 }
 
 function getIssueCopy(issue) {
@@ -629,20 +681,635 @@ async function handleSettingsSubmit(event) {
     defaultTaxRate: validation.taxRateValue,
   });
 
-  appState.data.businessProfile = profile;
-  const result = saveAppData(appState.data);
+  const candidate = createDataCandidate();
+  candidate.businessProfile = profile;
+  const result = persistDataCandidate(candidate, 'settings');
 
   if (!result.ok) {
-    handleStorageFailure(result.issue);
-    updateSettingsStatus(getSaveFailureText('settings', result.issue), 'error');
+    updateSettingsStatus(result.message, 'error');
     return;
   }
 
-  clearStorageIssue();
   appState.settings.dirty = false;
-  populateSettingsForm(profile);
+  const savedProfile = appState.data.businessProfile;
+  populateSettingsForm(savedProfile);
   updateSettingsStatus(`Settings saved on this device at ${formatLocalTime(new Date().toISOString())}.`, 'success');
-  refreshPristineEditorDraft(profile);
+  refreshPristineEditorDraft(savedProfile);
+}
+
+/* Dashboard ---------------------------------------------------------------- */
+
+function createStatusBadge(status) {
+  const safeStatus = INVOICE_STATUSES.includes(status) ? status : 'Draft';
+  const badge = document.createElement('span');
+  badge.className = `status status--${safeStatus.toLowerCase()}`;
+
+  const dot = document.createElement('span');
+  dot.className = 'status__dot';
+  dot.setAttribute('aria-hidden', 'true');
+  badge.append(dot, document.createTextNode(safeStatus));
+  return badge;
+}
+
+function createSummaryCard(label, value, hint) {
+  const card = document.createElement('div');
+  card.className = 'summary-card';
+
+  const labelElement = document.createElement('p');
+  labelElement.className = 'summary-card__label';
+  labelElement.textContent = label;
+
+  const valueElement = document.createElement('p');
+  valueElement.className = 'summary-card__value';
+  valueElement.textContent = value;
+
+  const hintElement = document.createElement('p');
+  hintElement.className = 'summary-card__hint';
+  hintElement.textContent = hint;
+
+  card.append(labelElement, valueElement, hintElement);
+  return card;
+}
+
+function renderDashboardSummary() {
+  const container = byId('dashboard-summary');
+  if (!container) {
+    return;
+  }
+
+  const summary = getInvoiceSummary(appState.data.invoices);
+  const { counts, currencies } = summary;
+  container.replaceChildren();
+
+  const statusHint = [
+    `${counts.Draft} draft${counts.Draft === 1 ? '' : 's'}`,
+    `${counts.Unpaid} unpaid`,
+    `${counts.Paid} paid`,
+    `${counts.Overdue} overdue`,
+  ].join(' · ');
+
+  container.append(createSummaryCard('Total invoices', String(counts.total), statusHint));
+
+  currencies.forEach((entry) => {
+    container.append(
+      createSummaryCard(
+        `Outstanding (${entry.currency})`,
+        formatMinorCurrency(entry.outstandingMinor, entry.currency),
+        'Unpaid and overdue invoices',
+      ),
+      createSummaryCard(
+        `Paid (${entry.currency})`,
+        formatMinorCurrency(entry.paidMinor, entry.currency),
+        'Marked paid manually',
+      ),
+    );
+  });
+
+  if (currencies.length === 0) {
+    const note = document.createElement('p');
+    note.className = 'summary-empty';
+    note.textContent = 'Monetary totals appear once invoices are marked Unpaid, Paid or Overdue. Drafts are counted but excluded from totals; currencies are never added together.';
+    container.append(note);
+  }
+}
+
+function addCardMeta(list, label, value) {
+  const row = document.createElement('div');
+  row.className = 'invoice-card__meta-row';
+
+  const term = document.createElement('dt');
+  term.textContent = label;
+
+  const description = document.createElement('dd');
+  description.textContent = value;
+
+  row.append(term, description);
+  list.append(row);
+}
+
+function createInvoiceCard(invoice) {
+  const card = document.createElement('article');
+  card.className = 'invoice-card';
+  card.dataset.invoiceId = invoice.id;
+
+  const main = document.createElement('div');
+  main.className = 'invoice-card__main';
+
+  const header = document.createElement('div');
+  header.className = 'invoice-card__header';
+
+  const headingGroup = document.createElement('div');
+  headingGroup.className = 'invoice-card__heading';
+
+  const number = document.createElement('h3');
+  number.className = 'invoice-card__number';
+  const invoiceNumber = String(invoice.invoiceNumber || '').trim();
+  number.textContent = invoiceNumber || 'No invoice number';
+  if (!invoiceNumber) {
+    number.classList.add('invoice-card__placeholder');
+  }
+
+  const badgeWrap = document.createElement('div');
+  badgeWrap.className = 'invoice-card__badge';
+  badgeWrap.append(createStatusBadge(invoice.status));
+
+  headingGroup.append(number, badgeWrap);
+
+  const clientName = document.createElement('p');
+  clientName.className = 'invoice-card__client';
+  const clientText = String(invoice.client?.name || '').trim();
+  clientName.textContent = clientText || 'No client name yet';
+  if (!clientText) {
+    clientName.classList.add('invoice-card__placeholder');
+  }
+
+  header.append(headingGroup, clientName);
+
+  const meta = document.createElement('dl');
+  meta.className = 'invoice-card__meta';
+  const issueDate = formatDisplayDate(invoice.issueDate);
+  addCardMeta(meta, 'Issue date', issueDate || 'Not set');
+  const dueDate = invoice.dueDate ? formatDisplayDate(invoice.dueDate) : '';
+  addCardMeta(meta, 'Due date', dueDate || (invoice.dueDate ? 'Not set' : 'No due date'));
+  const totals = calculateInvoiceTotals(invoice, invoice.currency);
+  addCardMeta(
+    meta,
+    'Total',
+    formatMinorCurrency(totals.totalMinor, totals.currency),
+  );
+
+  main.append(header, meta);
+
+  const controls = document.createElement('div');
+  controls.className = 'invoice-card__controls';
+
+  const statusField = document.createElement('div');
+  statusField.className = 'field invoice-card__status-field';
+  const statusLabel = document.createElement('label');
+  statusLabel.className = 'field__label';
+  statusLabel.htmlFor = `invoice-status-${invoice.id}`;
+  statusLabel.textContent = 'Status';
+
+  const statusSelect = document.createElement('select');
+  statusSelect.className = 'select select--compact';
+  statusSelect.id = `invoice-status-${invoice.id}`;
+  statusSelect.dataset.action = 'invoice-status';
+  statusSelect.dataset.invoiceId = invoice.id;
+  INVOICE_STATUSES.forEach((status) => {
+    const option = document.createElement('option');
+    option.value = status;
+    option.textContent = status;
+    statusSelect.append(option);
+  });
+  statusSelect.value = INVOICE_STATUSES.includes(invoice.status) ? invoice.status : 'Draft';
+  statusField.append(statusLabel, statusSelect);
+
+  const actions = document.createElement('div');
+  actions.className = 'invoice-card__actions';
+
+  const editButton = document.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'btn btn--secondary btn--compact';
+  editButton.dataset.action = 'edit-invoice';
+  editButton.dataset.invoiceId = invoice.id;
+  editButton.append(createIcon('icon-edit'), document.createTextNode('Open'));
+
+  const previewButton = document.createElement('button');
+  previewButton.type = 'button';
+  previewButton.className = 'btn btn--secondary btn--compact';
+  previewButton.dataset.action = 'preview-invoice';
+  previewButton.dataset.invoiceId = invoice.id;
+  previewButton.append(createIcon('icon-eye'), document.createTextNode('Preview'));
+
+  const duplicateButton = document.createElement('button');
+  duplicateButton.type = 'button';
+  duplicateButton.className = 'btn btn--secondary btn--compact';
+  duplicateButton.dataset.action = 'duplicate-invoice';
+  duplicateButton.dataset.invoiceId = invoice.id;
+  duplicateButton.append(createIcon('icon-copy'), document.createTextNode('Duplicate'));
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'btn btn--ghost btn--compact invoice-card__delete';
+  deleteButton.dataset.action = 'delete-invoice';
+  deleteButton.dataset.invoiceId = invoice.id;
+  deleteButton.append(createIcon('icon-trash'), document.createTextNode('Delete'));
+
+  actions.append(editButton, previewButton, duplicateButton, deleteButton);
+  controls.append(statusField, actions);
+  card.append(main, controls);
+
+  return card;
+}
+
+function renderInvoiceList() {
+  const list = byId('invoice-list');
+  if (!list) {
+    return;
+  }
+
+  const allInvoices = appState.data.invoices;
+  const sorted = sortInvoicesForList(allInvoices);
+  const filtered = filterInvoices(sorted, {
+    query: appState.dashboard.query,
+    status: appState.dashboard.status,
+  });
+
+  list.replaceChildren(...filtered.map(createInvoiceCard));
+
+  const resultCount = byId('invoice-result-count');
+  if (resultCount) {
+    const hasFilters = appState.dashboard.query.trim() !== '' || appState.dashboard.status !== 'All';
+    if (allInvoices.length === 0) {
+      resultCount.textContent = '';
+    } else if (hasFilters) {
+      resultCount.textContent = `${filtered.length} of ${allInvoices.length} ${allInvoices.length === 1 ? 'invoice' : 'invoices'}`;
+    } else {
+      resultCount.textContent = `${allInvoices.length} saved ${allInvoices.length === 1 ? 'invoice' : 'invoices'}`;
+    }
+  }
+
+  const noResults = byId('invoice-no-results');
+  if (noResults) {
+    noResults.hidden = !(allInvoices.length > 0 && filtered.length === 0);
+  }
+}
+
+function renderDashboard() {
+  const hasInvoices = appState.data.invoices.length > 0;
+  const summary = byId('dashboard-summary');
+  const library = byId('dashboard-library');
+  const emptyState = byId('dashboard-empty-state');
+  const guide = byId('dashboard-guide');
+
+  if (summary) {
+    summary.hidden = !hasInvoices;
+  }
+  if (library) {
+    library.hidden = !hasInvoices;
+  }
+  if (emptyState) {
+    emptyState.hidden = hasInvoices;
+  }
+  if (guide) {
+    guide.hidden = hasInvoices;
+  }
+
+  const search = byId('invoice-search');
+  if (search && search.value !== appState.dashboard.query) {
+    search.value = appState.dashboard.query;
+  }
+  const statusFilter = byId('invoice-status-filter');
+  if (statusFilter && statusFilter.value !== appState.dashboard.status) {
+    statusFilter.value = appState.dashboard.status;
+  }
+
+  if (hasInvoices) {
+    renderDashboardSummary();
+    renderInvoiceList();
+  } else {
+    const list = byId('invoice-list');
+    if (list) {
+      list.replaceChildren();
+    }
+    const noResults = byId('invoice-no-results');
+    if (noResults) {
+      noResults.hidden = true;
+    }
+    const resultCount = byId('invoice-result-count');
+    if (resultCount) {
+      resultCount.textContent = '';
+    }
+  }
+}
+
+function handleSearchInput(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement)) {
+    return;
+  }
+  appState.dashboard.query = target.value;
+  renderInvoiceList();
+}
+
+function handleStatusFilterChange(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLSelectElement)) {
+    return;
+  }
+  appState.dashboard.status = target.value;
+  renderInvoiceList();
+}
+
+function clearDashboardFilters() {
+  appState.dashboard.query = '';
+  appState.dashboard.status = 'All';
+  renderDashboard();
+  byId('invoice-search')?.focus();
+}
+
+function handleInvoiceStatusChange(select) {
+  const id = select.dataset.invoiceId;
+  const invoice = findSavedInvoice(id);
+  const newStatus = select.value;
+  if (!invoice || !INVOICE_STATUSES.includes(newStatus)) {
+    renderDashboard();
+    return;
+  }
+  if (invoice.status === newStatus) {
+    return;
+  }
+
+  const candidate = createDataCandidate();
+  const target = candidate.invoices.find((item) => item.id === id);
+  if (!target) {
+    renderDashboard();
+    return;
+  }
+  target.status = newStatus;
+  target.updatedAt = new Date().toISOString();
+
+  const result = persistDataCandidate(candidate, 'status');
+  if (!result.ok) {
+    setDashboardStatus(result.message, 'error');
+    renderDashboard();
+    return;
+  }
+
+  if (appState.editor.invoice?.id === id) {
+    appState.editor.invoice.status = newStatus;
+    const editorStatus = byId('invoice-status');
+    if (editorStatus) {
+      editorStatus.value = newStatus;
+    }
+  }
+
+  const label = String(target.invoiceNumber || '').trim() || 'Invoice';
+  renderDashboard();
+  setDashboardStatus(`${label} marked ${newStatus}.`, 'success');
+}
+
+function handleDuplicateInvoice(id) {
+  const source = findSavedInvoice(id);
+  if (!source) {
+    renderDashboard();
+    return;
+  }
+
+  const candidate = createDataCandidate();
+  const duplicate = duplicateInvoice(source, candidate);
+  candidate.invoices.push(duplicate);
+  reserveInvoiceSequence(duplicate, candidate);
+  candidate.preferences.activeInvoiceId = duplicate.id;
+
+  const result = persistDataCandidate(candidate, 'duplicate');
+  if (!result.ok) {
+    setDashboardStatus(result.message, 'error');
+    return;
+  }
+
+  const sourceLabel = String(source.invoiceNumber || '').trim() || 'Invoice';
+  renderDashboard();
+  setDashboardStatus(`${sourceLabel} duplicated as ${duplicate.invoiceNumber}.`, 'success');
+  openInvoiceForEdit(duplicate.id);
+}
+
+function clearEditorState() {
+  clearEditorSaveTimer();
+  const editor = appState.editor;
+  editor.invoice = null;
+  editor.isNew = false;
+  editor.dirty = false;
+  editor.touched.clear();
+  editor.rawErrors.clear();
+  editor.showAllErrors = false;
+}
+
+function openDeleteDialog(id, trigger) {
+  const invoice = findSavedInvoice(id);
+  const dialog = byId('delete-invoice-dialog');
+  if (!invoice || !dialog) {
+    return;
+  }
+
+  appState.dashboard.pendingDeleteId = id;
+  appState.dashboard.deleteTrigger = trigger || null;
+
+  const description = byId('delete-invoice-description');
+  const error = byId('delete-invoice-error');
+  const number = String(invoice.invoiceNumber || '').trim() || 'this invoice';
+  const client = String(invoice.client?.name || '').trim();
+  if (description) {
+    description.textContent = client
+      ? `“${number}” for ${client} will be removed from this browser. This cannot be undone.`
+      : `“${number}” will be removed from this browser. This cannot be undone.`;
+  }
+  if (error) {
+    error.textContent = '';
+    error.hidden = true;
+  }
+
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+    byId('delete-invoice-cancel')?.focus();
+  } else if (window.confirm(description?.textContent || 'Delete this invoice?')) {
+    confirmDeleteInvoice();
+  } else {
+    appState.dashboard.pendingDeleteId = null;
+    appState.dashboard.deleteTrigger = null;
+  }
+}
+
+function closeDeleteDialog() {
+  const dialog = byId('delete-invoice-dialog');
+  if (dialog && dialog.open) {
+    dialog.close();
+  } else {
+    handleDeleteDialogClosed();
+  }
+}
+
+function handleDeleteDialogClosed() {
+  const trigger = appState.dashboard.deleteTrigger;
+  appState.dashboard.pendingDeleteId = null;
+  appState.dashboard.deleteTrigger = null;
+  if (trigger && trigger.isConnected && typeof trigger.focus === 'function') {
+    trigger.focus();
+  }
+}
+
+function confirmDeleteInvoice() {
+  const id = appState.dashboard.pendingDeleteId;
+  if (!id) {
+    return;
+  }
+
+  const invoice = findSavedInvoice(id);
+  if (!invoice) {
+    closeDeleteDialog();
+    renderDashboard();
+    return;
+  }
+
+  const candidate = createDataCandidate();
+  candidate.invoices = candidate.invoices.filter((item) => item.id !== id);
+  if (candidate.preferences.activeInvoiceId === id) {
+    candidate.preferences.activeInvoiceId = null;
+  }
+
+  const result = persistDataCandidate(candidate, 'delete');
+  if (!result.ok) {
+    const error = byId('delete-invoice-error');
+    if (error) {
+      error.textContent = result.message;
+      error.hidden = false;
+    }
+    return;
+  }
+
+  const label = String(invoice.invoiceNumber || '').trim() || 'Invoice';
+  if (appState.editor.invoice?.id === id) {
+    clearEditorState();
+  }
+  if (appState.preview.source === 'saved' && appState.preview.invoiceId === id) {
+    appState.preview.source = null;
+    appState.preview.invoiceId = null;
+  }
+
+  renderDashboard();
+  closeDeleteDialog();
+  setDashboardStatus(`${label} deleted from this browser.`, 'success');
+  if (appState.currentView === 'invoices') {
+    const heading = byId('invoices-title');
+    if (heading) {
+      heading.focus({ preventScroll: true });
+    }
+  }
+}
+
+/* Preview ------------------------------------------------------------------ */
+
+function getPreviewInvoice() {
+  if (appState.preview.source === 'editor') {
+    return appState.editor.invoice;
+  }
+  if (appState.preview.source === 'saved') {
+    return findSavedInvoice(appState.preview.invoiceId);
+  }
+  return null;
+}
+
+function renderPreviewReadiness(issues) {
+  const readiness = byId('preview-readiness');
+  const list = byId('preview-readiness-list');
+  const printButton = byId('preview-print-button');
+  if (!readiness || !list) {
+    return;
+  }
+
+  list.replaceChildren();
+  issues.forEach((issue) => {
+    const item = document.createElement('li');
+    item.textContent = issue;
+    list.append(item);
+  });
+  readiness.hidden = issues.length === 0;
+
+  if (printButton) {
+    printButton.disabled = issues.length > 0;
+    if (issues.length > 0) {
+      printButton.setAttribute('aria-disabled', 'true');
+    } else {
+      printButton.removeAttribute('aria-disabled');
+    }
+  }
+}
+
+function renderPreviewView() {
+  const container = byId('preview-document');
+  const description = byId('preview-description');
+  const invoice = getPreviewInvoice();
+
+  if (!container) {
+    return;
+  }
+
+  if (!invoice) {
+    container.replaceChildren();
+    renderPreviewReadiness(['Choose an invoice to preview.']);
+    if (description) {
+      description.textContent = 'No invoice is selected for preview.';
+    }
+    setPreviewStatus('');
+    return;
+  }
+
+  renderPreview(container, invoice);
+  const issues = getExportIssues(invoice, appState.data);
+  renderPreviewReadiness(issues);
+
+  const number = String(invoice.invoiceNumber || '').trim() || 'this draft';
+  if (description) {
+    description.textContent = issues.length === 0
+      ? `Preview of ${number}. Check every detail before printing or saving a PDF.`
+      : `Preview of ${number}. Complete the missing details in the editor before printing or saving a PDF.`;
+  }
+  setPreviewStatus('');
+}
+
+function openPreviewFromEditor() {
+  if (!appState.editor.invoice) {
+    return;
+  }
+  appState.preview.source = 'editor';
+  appState.preview.invoiceId = appState.editor.invoice.id;
+  showView('preview', { focusHeading: true, scrollToTop: true });
+}
+
+function openPreviewFromSaved(id) {
+  const invoice = findSavedInvoice(id);
+  if (!invoice) {
+    setDashboardStatus('That invoice is no longer available.', 'error');
+    renderDashboard();
+    return;
+  }
+  appState.preview.source = 'saved';
+  appState.preview.invoiceId = id;
+  showView('preview', { focusHeading: true, scrollToTop: true });
+}
+
+function editFromPreview() {
+  if (appState.preview.source === 'editor' && appState.editor.invoice) {
+    showView('editor', { focusHeading: true, scrollToTop: true });
+    return;
+  }
+  if (appState.preview.source === 'saved' && appState.preview.invoiceId) {
+    openInvoiceForEdit(appState.preview.invoiceId);
+    return;
+  }
+  showView('invoices', { focusHeading: true, scrollToTop: true });
+}
+
+function handlePrintInvoice() {
+  const invoice = getPreviewInvoice();
+  if (!invoice) {
+    renderPreviewView();
+    return;
+  }
+
+  const issues = getExportIssues(invoice, appState.data);
+  if (issues.length > 0) {
+    renderPreviewReadiness(issues);
+    setPreviewStatus('Not ready to print — complete the missing details in the editor first.', 'error');
+    return;
+  }
+
+  const printRoot = byId('print-root');
+  preparePrintDocument(printRoot, invoice);
+  setPreviewStatus('Print dialog opened — choose “Save as PDF” there to save a copy.', 'neutral');
+  if (typeof window.print === 'function') {
+    window.print();
+  }
 }
 
 /* Editor ------------------------------------------------------------------- */
@@ -656,6 +1323,25 @@ function formatRateDisplay(value) {
     return '0';
   }
   return String(Number(value.toFixed(4)));
+}
+
+function updateEditorHeader() {
+  const invoice = appState.editor.invoice;
+  const heading = byId('editor-title');
+  if (!invoice || !heading) {
+    return;
+  }
+
+  if (appState.editor.isNew) {
+    heading.textContent = 'New invoice';
+  } else {
+    const number = String(invoice.invoiceNumber || '').trim();
+    heading.textContent = number ? `Edit ${number}` : 'Edit invoice';
+  }
+
+  if (appState.currentView === 'editor') {
+    document.title = `${heading.textContent} · Talliq`;
+  }
 }
 
 function refreshPristineEditorDraft(profile) {
@@ -1392,19 +2078,6 @@ function focusValidationKey(key) {
   }
 }
 
-function reserveInvoiceSequence(invoice) {
-  const match = /^INV-\d{4}-(\d+)$/.exec(String(invoice.invoiceNumber || '').trim());
-  if (!match) {
-    return;
-  }
-
-  const nextSequence = Number(match[1]) + 1;
-  const currentSequence = Number(appState.data.preferences.nextInvoiceSequence) || 1;
-  if (Number.isFinite(nextSequence) && nextSequence > currentSequence) {
-    appState.data.preferences.nextInvoiceSequence = nextSequence;
-  }
-}
-
 function saveDraft(explicit) {
   const editor = appState.editor;
   const invoice = editor.invoice;
@@ -1435,27 +2108,32 @@ function saveDraft(explicit) {
   }
 
   touchInvoice(invoice);
-  const existingIndex = appState.data.invoices.findIndex((candidate) => candidate.id === invoice.id);
+  const candidate = createDataCandidate();
+  const existingIndex = candidate.invoices.findIndex((item) => item.id === invoice.id);
+  const savedInvoice = cloneInvoice(invoice);
   if (existingIndex === -1) {
-    appState.data.invoices.push(invoice);
-    reserveInvoiceSequence(invoice);
+    candidate.invoices.push(savedInvoice);
   } else {
-    appState.data.invoices[existingIndex] = invoice;
+    candidate.invoices[existingIndex] = savedInvoice;
   }
-  appState.data.preferences.activeInvoiceId = invoice.id;
+  reserveInvoiceSequence(savedInvoice, candidate);
+  candidate.preferences.activeInvoiceId = savedInvoice.id;
 
-  const result = saveAppData(appState.data);
+  const result = persistDataCandidate(candidate, 'draft');
   if (!result.ok) {
-    handleStorageFailure(result.issue);
-    updateEditorSaveStatus(getSaveFailureText('draft', result.issue), 'error');
+    updateEditorSaveStatus(result.message, 'error');
     return false;
   }
 
-  clearStorageIssue();
+  const persisted = findSavedInvoice(savedInvoice.id);
+  editor.invoice = cloneInvoice(persisted || savedInvoice);
   editor.isNew = false;
   editor.dirty = false;
-  updateDashboardCopy();
+  updateEditorHeader();
   updateValidationUI();
+  if (appState.currentView === 'invoices') {
+    renderDashboard();
+  }
 
   const errorCount = Object.keys(validation.errors).length;
   const time = formatLocalTime(new Date().toISOString());
@@ -1472,9 +2150,9 @@ function flushEditorAutosave() {
   clearEditorSaveTimer();
   const editor = appState.editor;
   if (!editor.invoice || !editor.dirty || appState.explicitSaveRequired) {
-    return;
+    return false;
   }
-  saveDraft(false);
+  return saveDraft(false);
 }
 
 function handleEditorSubmit(event) {
@@ -1490,23 +2168,9 @@ function handleEditorSubmit(event) {
   saveDraft(true);
 }
 
-function ensureEditorLoaded() {
+function loadInvoiceIntoEditor(invoice, isNew) {
+  clearEditorSaveTimer();
   const editor = appState.editor;
-  if (editor.invoice) {
-    return;
-  }
-
-  const active = findActiveInvoice();
-  let invoice;
-  let isNew = false;
-
-  if (active) {
-    invoice = active;
-  } else {
-    invoice = createDraftInvoice(appState.data);
-    isNew = true;
-  }
-
   editor.invoice = invoice;
   editor.isNew = isNew;
   editor.dirty = false;
@@ -1517,28 +2181,103 @@ function ensureEditorLoaded() {
   populateEditorForm(invoice);
   renderItems();
   refreshEditorOutputs();
+  updateEditorHeader();
+}
 
-  if (isNew) {
-    updateEditorSaveStatus('New draft — changes save automatically in this browser.');
-  } else {
-    const savedTime = formatLocalTime(invoice.updatedAt);
-    updateEditorSaveStatus(
-      savedTime
-        ? `Draft restored — last saved on this device at ${savedTime}.`
-        : 'Draft restored from this browser.',
-    );
+function ensureEditorLoaded() {
+  const editor = appState.editor;
+  if (editor.invoice) {
+    updateEditorHeader();
+    return;
   }
+
+  const invoice = createDraftInvoice(appState.data);
+  loadInvoiceIntoEditor(invoice, true);
+  updateEditorSaveStatus('New draft — changes save automatically in this browser.');
+}
+
+function ensureEditorCanBeReplaced() {
+  const editor = appState.editor;
+  if (!editor.invoice || !editor.dirty) {
+    return true;
+  }
+
+  clearEditorSaveTimer();
+  if (!appState.explicitSaveRequired && saveDraft(false)) {
+    return true;
+  }
+  if (!editor.dirty) {
+    return true;
+  }
+
+  const proceed = window.confirm(
+    'This invoice has changes that could not be saved. Discard them and continue?',
+  );
+  if (proceed) {
+    editor.dirty = false;
+    clearEditorSaveTimer();
+    return true;
+  }
+  return false;
+}
+
+function startNewInvoice() {
+  if (!ensureEditorCanBeReplaced()) {
+    return;
+  }
+
+  const draft = createDraftInvoice(appState.data);
+  loadInvoiceIntoEditor(draft, true);
+  updateEditorSaveStatus('New draft — changes save automatically in this browser.');
+  showView('editor', { focusHeading: true, scrollToTop: true });
+}
+
+function openInvoiceForEdit(id) {
+  const saved = findSavedInvoice(id);
+  if (!saved) {
+    setDashboardStatus('That invoice is no longer available.', 'error');
+    renderDashboard();
+    return;
+  }
+  if (!ensureEditorCanBeReplaced()) {
+    return;
+  }
+
+  loadInvoiceIntoEditor(cloneInvoice(saved), false);
+  const savedTime = formatLocalTime(saved.updatedAt);
+  updateEditorSaveStatus(
+    savedTime
+      ? `Editing saved invoice — last saved on this device at ${savedTime}.`
+      : 'Editing saved invoice from this browser.',
+  );
+  showView('editor', { focusHeading: true, scrollToTop: true });
 }
 
 /* Navigation and initialization ------------------------------------------- */
 
 function showView(viewName, options = {}) {
   if (!isKnownView(viewName)) {
-    return;
+    return false;
   }
 
   if (appState.currentView === 'editor' && viewName !== 'editor') {
-    flushEditorAutosave();
+    clearEditorSaveTimer();
+    if (appState.editor.invoice && appState.editor.dirty && !appState.explicitSaveRequired) {
+      saveDraft(false);
+    }
+    if (viewName !== 'preview' && appState.editor.invoice && appState.editor.dirty) {
+      const proceed = window.confirm(
+        'This invoice has unsaved changes that could not be saved. Leave and discard them?',
+      );
+      if (!proceed) {
+        updateEditorSaveStatus(
+          'Not saved — stay on this invoice or choose Save draft to keep your changes.',
+          'error',
+        );
+        return false;
+      }
+      appState.editor.dirty = false;
+    }
   }
 
   if (viewName === 'editor') {
@@ -1552,8 +2291,12 @@ function showView(viewName, options = {}) {
     panel.hidden = panel.dataset.viewPanel !== viewName;
   });
 
-  document.querySelectorAll('.nav-item[data-view]').forEach((item) => {
-    if (item.dataset.view === viewName) {
+  document.querySelectorAll('.nav-item').forEach((item) => {
+    const targetView = item.dataset.view
+      || (item.dataset.action === 'new-invoice' ? 'editor' : '');
+    const isCurrent = targetView === viewName
+      || (viewName === 'preview' && targetView === 'invoices');
+    if (isCurrent) {
       item.setAttribute('aria-current', 'page');
     } else {
       item.removeAttribute('aria-current');
@@ -1561,6 +2304,15 @@ function showView(viewName, options = {}) {
   });
 
   document.title = VIEW_CONFIG[viewName].documentTitle;
+  if (viewName === 'editor') {
+    updateEditorHeader();
+  }
+  if (viewName === 'preview') {
+    renderPreviewView();
+  }
+  if (viewName === 'invoices') {
+    renderDashboard();
+  }
   scrollMotion.setActiveView(viewName);
 
   if (scrollToTop) {
@@ -1573,11 +2325,57 @@ function showView(viewName, options = {}) {
       heading.focus({ preventScroll: true });
     }
   }
+
+  return true;
 }
 
 function handleDocumentClick(event) {
   if (!(event.target instanceof Element)) {
     return;
+  }
+
+  const actionTrigger = event.target.closest('[data-action]');
+  if (actionTrigger) {
+    const action = actionTrigger.dataset.action;
+    const invoiceId = actionTrigger.dataset.invoiceId;
+    let handled = true;
+
+    switch (action) {
+      case 'new-invoice':
+        startNewInvoice();
+        break;
+      case 'preview-editor':
+        openPreviewFromEditor();
+        break;
+      case 'edit-previewed-invoice':
+        editFromPreview();
+        break;
+      case 'print-invoice':
+        handlePrintInvoice();
+        break;
+      case 'edit-invoice':
+        openInvoiceForEdit(invoiceId);
+        break;
+      case 'preview-invoice':
+        openPreviewFromSaved(invoiceId);
+        break;
+      case 'duplicate-invoice':
+        handleDuplicateInvoice(invoiceId);
+        break;
+      case 'delete-invoice':
+        openDeleteDialog(invoiceId, actionTrigger);
+        break;
+      case 'clear-invoice-filters':
+        clearDashboardFilters();
+        break;
+      default:
+        handled = false;
+    }
+
+    if (handled) {
+      event.preventDefault();
+      return;
+    }
   }
 
   const trigger = event.target.closest('[data-view]');
@@ -1594,6 +2392,20 @@ function handleDocumentClick(event) {
   showView(viewName, { focusHeading: true, scrollToTop: true });
 }
 
+function handleDocumentChange(event) {
+  const target = event.target;
+  if (target instanceof HTMLSelectElement && target.dataset.action === 'invoice-status') {
+    handleInvoiceStatusChange(target);
+  }
+}
+
+function handleDeleteDialogBackdropClick(event) {
+  const dialog = byId('delete-invoice-dialog');
+  if (dialog && event.target === dialog) {
+    closeDeleteDialog();
+  }
+}
+
 function handleVisibilityChange() {
   if (document.visibilityState === 'hidden') {
     flushEditorAutosave();
@@ -1608,13 +2420,14 @@ function initApp() {
 
   initCurrencySelects();
   initSettingsForm();
-  updateDashboardCopy();
+  renderDashboard();
 
   if (appState.storageIssue) {
     showAppNotice(appState.storageIssue);
   }
 
   document.addEventListener('click', handleDocumentClick);
+  document.addEventListener('change', handleDocumentChange);
   byId('add-item-button')?.addEventListener('click', handleAddItem);
   byId('line-items')?.addEventListener('click', handleLineItemsClick);
 
@@ -1630,6 +2443,15 @@ function initApp() {
   settingsForm?.addEventListener('focusout', handleSettingsFocusOut);
   settingsForm?.addEventListener('submit', handleSettingsSubmit);
   byId('settings-logo-remove')?.addEventListener('click', handleRemoveLogo);
+
+  byId('invoice-search')?.addEventListener('input', handleSearchInput);
+  byId('invoice-status-filter')?.addEventListener('change', handleStatusFilterChange);
+
+  const deleteDialog = byId('delete-invoice-dialog');
+  deleteDialog?.addEventListener('close', handleDeleteDialogClosed);
+  deleteDialog?.addEventListener('click', handleDeleteDialogBackdropClick);
+  byId('delete-invoice-cancel')?.addEventListener('click', closeDeleteDialog);
+  byId('delete-invoice-confirm')?.addEventListener('click', confirmDeleteInvoice);
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('pagehide', flushEditorAutosave);
