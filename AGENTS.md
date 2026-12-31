@@ -11,7 +11,7 @@ The primary product specification is [`Talliq_PRD_and_Implementation_Plan.md`](.
 - Scopes 2 and 3 are implemented together as one milestone and are awaiting owner review: business settings with optional compressed logo, versioned `localStorage` persistence and recovery, invoice editor, client details, dynamic line items, pure calculations, discount/tax, payment notes, inline validation, debounced autosave and explicit draft saving, and business-detail snapshots.
 - Scopes 4 and 5 are implemented together as one milestone and are awaiting owner review: invoice preview reflecting current editor values, browser-native Print / Save PDF with A4 print-only styling and export-readiness guidance, dashboard invoice listing, search and status filtering, per-currency summary figures, manual status changes, reopening, duplicating with fresh identity/number, and confirmed deletion.
 - Scope 6 (quality assurance and release preparation) is complete and approved: full PRD review, calculation and edge-case checks, local persistence and recovery checks, end-to-end browser checks at mobile and desktop widths, keyboard and accessibility scans, long-invoice A4 print verification, dead-code cleanup, and final README documentation.
-- GitHub and Vercel are connected: `main` is pushed to <https://github.com/TimileyinOguntolu/talliq>, and the Vercel project `talliq` deploys it to <https://talliq-drab.vercel.app> with pushes to `main` triggering production deployments.
+- GitHub and Vercel are connected: `main` is pushed to <https://github.com/TimileyinOguntolu/talliq>, and the Vercel project `talliq-mgyv` deploys it to <https://talliq-mgyv.vercel.app> with pushes to `main` triggering production deployments.
 - Existing files: `index.html`, `css/style.css`, `css/print.css`, `js/app.js`, `js/motion.js`, `js/utils.js`, `js/data.js`, `js/storage.js`, `js/calculations.js`, `js/invoice.js`, `js/preview.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
 - Update this section when a scope is completed.
 
@@ -23,7 +23,7 @@ The primary product specification is [`Talliq_PRD_and_Implementation_Plan.md`](.
 - No external fonts (use a system font stack), no CDN scripts or styles, no analytics, no third-party tracking, no third-party scripts at all.
 - No router library. Views are switched in one page through a simple `appState.currentView`.
 - Never load user-supplied remote image URLs automatically. Logos come only from local file uploads.
-- Hosting is Vercel as a plain static site built from the repository root. The GitHub repository is `TimileyinOguntolu/talliq` and the production site is <https://talliq-drab.vercel.app>.
+- Hosting is Vercel as a plain static site built from the repository root. The GitHub repository is `TimileyinOguntolu/talliq` and the production site is <https://talliq-mgyv.vercel.app>.
 - Talliq is local-first: data lives only in the current browser/device. Do not imply cloud sync, backups, accounts, or server processing.
 
 ## Scope discipline
@@ -152,6 +152,6 @@ Architectural boundaries:
 
 - Local Git repository uses `main`. Make meaningful commits after scopes are accepted.
 - Do not create, add, push to, or configure a GitHub remote unless the owner supplies and approves the repository URL and credentials. Never commit secrets; the MVP needs no environment variables.
-- GitHub remote: `origin` → <https://github.com/TimileyinOguntolu/talliq> (`main`). Vercel project: `talliq`, linked to that GitHub repository, production branch `main`, production site <https://talliq-drab.vercel.app>. Verify future deployments before claiming they are live.
+- GitHub remote: `origin` → <https://github.com/TimileyinOguntolu/talliq> (`main`). Vercel project: `talliq-mgyv`, linked to that GitHub repository, production branch `main`, production site <https://talliq-mgyv.vercel.app>. Verify future deployments before claiming they are live.
 - Vercel setup for this repository: root directory `./`, framework preset **Other**, build command empty, output directory empty, install command empty, no environment variables. No `vercel.json` is required while the app remains plain static files at the root.
 - Keep the deployment workflow in `README.md` current if the project structure changes.

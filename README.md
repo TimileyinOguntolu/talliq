@@ -4,7 +4,7 @@
 
 Talliq is a lightweight, mobile-first invoice generator for freelancers, creatives, independent professionals, and small businesses. It is designed to create professional, brand-consistent invoices, preview them, and print or save them as PDF — entirely in the browser.
 
-> **Project status:** Scopes 0–6 are complete and approved. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management all work in the browser. The source is hosted on [GitHub](https://github.com/TimileyinOguntolu/talliq) and deployed as a static site on [Vercel](https://talliq-drab.vercel.app). Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
+> **Project status:** Scopes 0–6 are complete and approved. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management all work in the browser. The source is hosted on [GitHub](https://github.com/TimileyinOguntolu/talliq) and deployed as a static site on [Vercel](https://talliq-mgyv.vercel.app). Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
 
 ## Product overview
 
@@ -110,8 +110,8 @@ There is no test framework, linter, or build script. Verification is done with `
 Talliq is deployed as a static site with no build step.
 
 - **GitHub repository:** <https://github.com/TimileyinOguntolu/talliq>
-- **Production site:** <https://talliq-drab.vercel.app>
-- **Vercel project:** <https://vercel.com/timileyinoguntolu/talliq>
+- **Production site:** <https://talliq-mgyv.vercel.app>
+- **Vercel project:** <https://vercel.com/timileyinoguntolu/talliq-mgyv>
 
 ### Current setup
 
