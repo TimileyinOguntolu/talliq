@@ -1808,6 +1808,13 @@ function handleEditorFocusOut(event) {
   updateValidationUI();
 }
 
+function preserveFocusOnAddItemPress(event) {
+  // Avoid showing validation messages between mousedown and mouseup, which would move the button under the pointer.
+  if (event.button === 0) {
+    event.preventDefault();
+  }
+}
+
 function handleAddItem() {
   const invoice = appState.editor.invoice;
   if (!invoice) {
@@ -2428,6 +2435,7 @@ function initApp() {
 
   document.addEventListener('click', handleDocumentClick);
   document.addEventListener('change', handleDocumentChange);
+  byId('add-item-button')?.addEventListener('mousedown', preserveFocusOnAddItemPress);
   byId('add-item-button')?.addEventListener('click', handleAddItem);
   byId('line-items')?.addEventListener('click', handleLineItemsClick);
 

@@ -1460,25 +1460,6 @@ img {
   margin-bottom: var(--space-5);
 }
 
-.editor-section__header--split {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.editor-section__header--split > div {
-  display: grid;
-  flex: 1 1 14rem;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.editor-section__header--split .btn {
-  width: 100%;
-}
-
 .editor-section__title {
   font-size: 1.125rem;
   font-weight: 700;
@@ -1553,6 +1534,14 @@ img {
 .line-items {
   display: grid;
   gap: var(--space-4);
+}
+
+.line-items-actions {
+  margin-top: var(--space-4);
+}
+
+.line-items-actions .btn {
+  width: 100%;
 }
 
 .line-item {
@@ -1781,7 +1770,7 @@ img {
    -------------------------------------------------------------------------- */
 
 @media (min-width: 480px) {
-  .editor-section__header--split .btn {
+  .line-items-actions .btn {
     width: auto;
   }
 

@@ -510,17 +510,17 @@
                 </section>
 
                 <section class="card editor-section" aria-labelledby="items-heading">
-                  <div class="editor-section__header editor-section__header--split">
-                    <div>
-                      <h2 class="editor-section__title" id="items-heading">Line items</h2>
-                      <p class="editor-section__hint">Add each service or product. Quantity and unit price can be decimal.</p>
-                    </div>
-                    <button class="btn btn--secondary" id="add-item-button" type="button">
+                  <div class="editor-section__header">
+                    <h2 class="editor-section__title" id="items-heading">Line items</h2>
+                    <p class="editor-section__hint">Add each service or product. Quantity and unit price can be decimal.</p>
+                  </div>
+                  <div class="line-items" id="line-items"></div>
+                  <div class="line-items-actions">
+                    <button class="btn btn--secondary" id="add-item-button" type="button" aria-controls="line-items">
                       <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
                       <span>Add item</span>
                     </button>
                   </div>
-                  <div class="line-items" id="line-items"></div>
                 </section>
               </div>
 
