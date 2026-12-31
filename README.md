@@ -4,7 +4,7 @@
 
 Talliq is a lightweight, mobile-first invoice generator for freelancers, creatives, independent professionals, and small businesses. It is designed to create professional, brand-consistent invoices, preview them, and print or save them as PDF — entirely in the browser.
 
-> **Project status:** Scopes 0–6 are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management all work in the browser. Scope 6 quality assurance and release preparation are complete; the GitHub/Vercel connection and live deployment remain owner steps because no remote URL or credentials have been supplied. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
+> **Project status:** Scopes 0–6 are complete and approved. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management all work in the browser. The source is hosted on [GitHub](https://github.com/TimileyinOguntolu/talliq) and deployed as a static site on [Vercel](https://talliq-drab.vercel.app). Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
 
 ## Product overview
 
@@ -104,43 +104,28 @@ There is no test framework, linter, or build script. Verification is done with `
 - Logos are limited to local PNG, JPEG, WebP, or GIF uploads up to 1 MB; remote image URLs are rejected. Compression happens in the browser and depends on canvas support.
 - A single tax rate and one invoice-level discount are supported. There is no per-line tax, currency conversion, customer directory, multiple business profiles, or recurring invoicing.
 - The interface is English-only and supports NGN, USD, EUR, GBP, GHS, KES, and ZAR without exchange-rate conversion.
-- GitHub and Vercel are not connected or deployed yet; the deployment steps below must be completed and verified by the owner.
 
 ## Deployment: GitHub → Vercel
 
-Talliq is configured to deploy as a static site with no build step. **GitHub and Vercel are not connected yet**; the owner must complete the steps below. Do not treat deployment as configured until it has been verified.
+Talliq is deployed as a static site with no build step.
 
-### 1. Create the GitHub repository
+- **GitHub repository:** <https://github.com/TimileyinOguntolu/talliq>
+- **Production site:** <https://talliq-drab.vercel.app>
+- **Vercel project:** <https://vercel.com/timileyinoguntolu/talliq>
 
-The intended repository name is `talliq`. Create an empty repository on GitHub (no template, no generated README/license) when the owner is ready, then connect and push the local repository:
+### Current setup
 
-```bash
-git remote add origin <repository-url>
-git push -u origin main
-```
+- The Vercel project is linked to the `TimileyinOguntolu/talliq` GitHub repository and tracks the `main` branch for production.
+- Framework preset: **Other**; root directory: `./`; build, output, and install commands are empty; no environment variables are configured.
+- No `vercel.json` is required while the application is plain static files at the repository root. Do not introduce a build step unless a documented requirement demands it.
+- Pushes to `main` trigger production deployments. Other branches and pull requests can receive preview deployments, subject to Vercel's plan limits and terms.
+- Vercel hosts only the static files. Invoice and business data remain in each visitor's browser `localStorage`; the deployment does not add accounts, cloud storage, or server-side processing.
 
-Only add or push to a remote after the owner supplies and approves the URL and credentials.
+### Verify a deployment
 
-### 2. Import the repository into Vercel
-
-1. Sign in to Vercel and choose **Add New → Project**.
-2. Import the `talliq` GitHub repository (authorize the Vercel GitHub app if prompted).
-3. Use these settings:
-   - **Framework Preset:** Other (or the equivalent current option)
-   - **Root Directory:** `./` (repository root)
-   - **Build Command:** leave empty
-   - **Output Directory:** leave empty
-   - **Install Command:** leave empty
-   - **Environment Variables:** none
-4. Click **Deploy**.
-
-No `vercel.json` is required while the application is plain static files at the repository root. Do not introduce a build step unless a documented requirement demands it.
-
-### 3. Verify and continue developing
-
-- Confirm the production URL serves `index.html`.
-- Pushes to the production branch (`main`) trigger production deployments; other branches and pull requests receive preview deployments (subject to Vercel's current plan limits and terms).
-- Keep secrets out of the repository. The MVP requires no secret keys or server-side environment variables.
+1. Check the Vercel project's latest production deployment is **Ready** and built from the expected `main` commit.
+2. Open the production site and confirm the dashboard loads, navigation works, and the browser console has no errors.
+3. Keep secrets out of the repository. The MVP requires no secret keys or server-side environment variables.
 
 ## Development workflow
 
