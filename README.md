@@ -4,7 +4,7 @@
 
 Talliq is a lightweight, mobile-first invoice generator for freelancers, creatives, independent professionals, and small businesses. It is designed to create professional, brand-consistent invoices, preview them, and print or save them as PDF — entirely in the browser.
 
-> **Project status:** Scopes 0–1 and the combined Scopes 2–3 and Scopes 4–5 milestones are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management now work in the browser. Scope 6 (quality assurance and release) has not started. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
+> **Project status:** Scopes 0–6 are implemented and awaiting owner review. Business settings, optional logo upload, draft saving and restoration, dynamic line items, discounts, tax, totals, local storage recovery, invoice preview, Print / Save PDF, and dashboard invoice management all work in the browser. Scope 6 quality assurance and release preparation are complete; the GitHub/Vercel connection and live deployment remain owner steps because no remote URL or credentials have been supplied. Development proceeds according to the [PRD](./Talliq_PRD_and_Implementation_Plan.md).
 
 ## Product overview
 
@@ -16,6 +16,7 @@ MVP capabilities (from the PRD):
 - Implemented: local draft saving, debounced autosave, refresh restoration, and per-invoice business-detail snapshots.
 - Implemented: an invoice preview that mirrors current editor values, shows incomplete-draft guidance, and supports Print / Save as PDF through the browser's print dialog with dedicated A4 print styling.
 - Implemented: a dashboard listing saved invoices with search, status filtering, counts, per-currency outstanding/paid totals, manual status changes, reopening, duplication with a fresh ID and invoice number, and confirmed deletion.
+- Implemented: safe rendering of all user-entered content, inline validation and warnings (including capped fixed discounts and due dates before the issue date), recovery messaging for malformed, newer-version, unavailable, or full local storage, keyboard-accessible controls, a focus-managed delete dialog, and reduced-motion support.
 
 Non-goals for the MVP include user accounts, cloud sync, payment collection, email/WhatsApp sending, bookkeeping, multi-user collaboration, server-side PDF generation, and paid services.
 
@@ -93,6 +94,17 @@ There is no test framework, linter, or build script. Verification is done with `
 - Invoice numbers are unique only among the invoices saved in that browser, not globally.
 - Print / Save as PDF uses the browser's print dialog and varies by browser and device. Talliq does not upload invoice data anywhere.
 - Tax rates and invoice content are the user's responsibility. Tax is calculated on the subtotal after discount; Talliq does not determine legally correct tax treatment.
+
+## Known limitations
+
+- Data is local to one browser on one device. There is no account, cloud backup, sync, or JSON export/import; clearing browser storage or switching devices can remove or isolate invoices.
+- Print / Save PDF relies on `window.print()` and the browser/device print dialog. Talliq does not generate a downloadable PDF file directly, and browser print engines may paginate or rasterize content slightly differently. The print layout is designed for A4 paper.
+- Statuses are manual; Talliq does not verify payment or connect to payment providers.
+- Invoice numbers are unique only among locally saved invoices, and sequence continuity depends on this browser's local data.
+- Logos are limited to local PNG, JPEG, WebP, or GIF uploads up to 1 MB; remote image URLs are rejected. Compression happens in the browser and depends on canvas support.
+- A single tax rate and one invoice-level discount are supported. There is no per-line tax, currency conversion, customer directory, multiple business profiles, or recurring invoicing.
+- The interface is English-only and supports NGN, USD, EUR, GBP, GHS, KES, and ZAR without exchange-rate conversion.
+- GitHub and Vercel are not connected or deployed yet; the deployment steps below must be completed and verified by the owner.
 
 ## Deployment: GitHub → Vercel
 

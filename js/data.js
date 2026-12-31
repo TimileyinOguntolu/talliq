@@ -117,7 +117,7 @@ export function createBusinessSnapshot(profile) {
   };
 }
 
-export function normalizeBusinessSnapshot(raw) {
+function normalizeBusinessSnapshot(raw) {
   const source = raw && typeof raw === 'object' ? raw : {};
   return createBusinessSnapshot(source);
 }

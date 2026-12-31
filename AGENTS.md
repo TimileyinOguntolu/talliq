@@ -10,7 +10,7 @@ The primary product specification is [`Talliq_PRD_and_Implementation_Plan.md`](.
 - Scope 1 (application shell and design system) is complete: responsive shell, primary navigation, dashboard empty state, design tokens, reusable components, favicon, and subtle scroll-reveal motion on the dashboard.
 - Scopes 2 and 3 are implemented together as one milestone and are awaiting owner review: business settings with optional compressed logo, versioned `localStorage` persistence and recovery, invoice editor, client details, dynamic line items, pure calculations, discount/tax, payment notes, inline validation, debounced autosave and explicit draft saving, and business-detail snapshots.
 - Scopes 4 and 5 are implemented together as one milestone and are awaiting owner review: invoice preview reflecting current editor values, browser-native Print / Save PDF with A4 print-only styling and export-readiness guidance, dashboard invoice listing, search and status filtering, per-currency summary figures, manual status changes, reopening, duplicating with fresh identity/number, and confirmed deletion.
-- Scope 6 (quality assurance and release) has not started.
+- Scope 6 (quality assurance and release preparation) is implemented and awaiting owner review: full PRD review, calculation and edge-case checks, local persistence and recovery checks, end-to-end browser checks at mobile and desktop widths, keyboard and accessibility scans, long-invoice A4 print verification, dead-code cleanup, and final README documentation. Creating/pushing the GitHub remote and connecting/deploying on Vercel remain owner steps because no remote URL or credentials have been supplied.
 - Existing files: `index.html`, `css/style.css`, `css/print.css`, `js/app.js`, `js/motion.js`, `js/utils.js`, `js/data.js`, `js/storage.js`, `js/calculations.js`, `js/invoice.js`, `js/preview.js`, `assets/favicon.svg`, `README.md`, `AGENTS.md`, `.gitignore`, and the PRD.
 - Update this section when a scope is completed.
 
@@ -35,7 +35,7 @@ Work in the PRD scope order, one scope at a time, and stop at the end of each sc
 3. Invoice editor and calculations (implemented with Scope 2; awaiting owner review)
 4. Invoice preview and print/PDF (implemented with Scope 5; awaiting owner review)
 5. Dashboard and invoice management (implemented with Scope 4; awaiting owner review)
-6. Quality assurance and release (not started)
+6. Quality assurance and release (implemented; awaiting owner review, with live GitHub/Vercel deployment pending owner steps)
 
 Rules:
 

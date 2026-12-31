@@ -34,14 +34,6 @@ export function toMinorUnits(amount, currencyCode = 'NGN') {
 }
 
 /**
- * Convert integer minor units back to a major-unit number.
- */
-export function fromMinorUnits(minorUnits, currencyCode = 'NGN') {
-  const { minorUnits: digits } = getCurrencyInfo(currencyCode);
-  return toSafeMinor(minorUnits) / (10 ** digits);
-}
-
-/**
  * Format integer minor units using the selected currency's locale and precision.
  */
 export function formatMinorCurrency(minorUnits, currencyCode = 'NGN') {
@@ -135,5 +127,3 @@ export function calculateInvoiceTotals(invoice, currencyCode = null) {
     totalMinor,
   };
 }
-
-export { clampPercentage };
